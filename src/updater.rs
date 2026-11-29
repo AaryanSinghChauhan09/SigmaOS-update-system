@@ -612,4 +612,37 @@ mod tests {
         assert!(status.auto_update);
         let _ = fs::remove_dir_all(&base);
     }
+
+    #[test]
+    fn test_new_creates_manager_with_defaults_aaa() {
+        // Arrange & Act
+        let mgr = UpdateManager::new();
+        // Assert
+        assert!(mgr.is_ok());
+    }
+
+    #[test]
+    fn test_list_versions_returns_all_versions_aaa() {
+        // Arrange
+        let base = std::env::temp_dir().join(format!("sigmaos_upd_vers_{}", std::process::id()));
+        let mgr =
+            UpdateManager::with_paths(base.join("update.toml"), base.join("state.json")).unwrap();
+        mgr.save_state(&UpdateState {
+            last_check: None,
+            versions: vec!["0.1.0".into(), "0.3.0".into(), "0.2.0".into()],
+            current_version: "0.1.0".into(),
+            pending: vec![],
+        })
+        .unwrap();
+
+        // Act
+        let versions = mgr.list_versions().unwrap();
+
+        // Assert
+        assert_eq!(versions.len(), 3);
+        assert!(versions.contains(&"0.1.0".to_string()));
+        assert!(versions.contains(&"0.2.0".to_string()));
+        assert!(versions.contains(&"0.3.0".to_string()));
+        let _ = fs::remove_dir_all(&base);
+    }
 }
