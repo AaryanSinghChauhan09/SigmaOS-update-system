@@ -1,17 +1,28 @@
+# ---
+# schema: .sigmaos-component JSON schema
+# ---
+
 [component]
 name = "sigmaos-update-system"
+kind = "system_service"
 version = "0.1.0"
-description = "SigmaOS rolling release update system"
+format = "source"
+id = "sigmaos-update-system"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/AaryanSinghChauhan09/SigmaOS-update-system"
+description = "SigmaOS rolling release update system"
 
-[dependencies]
-sigmaos-config-system = { path = "../SigmaOS-config-system", version = "0.1.0" }
-sigmaos-build-system = { path = "../SigmaOS-build-system", version = "0.1.0" }
+[component.metadata]
+category = "sigmaos"
+branch = "main"
+docs = "github-wiki"
 
-[features]
-default = ["stable", "beta", "nightly"]
-stable = []
-beta = []
-nightly = []
-auto-update = []
+[contract]
+provides = ["update_manager", "release_channel"]
+depends_on = ["sigmaos-config-system", "sigmaos-build-system"]
+
+[maturity]
+status = "Stable"
+test_evidence = "12 unit tests covering update channels, rollback, and config"
+next_milestone = "Integration with package managers"
+
+# ---
