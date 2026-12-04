@@ -313,12 +313,14 @@ impl UpdateManager {
     }
 
     fn install_package(&self, package_path: &Path) -> Result<(), UpdateError> {
-        // Install package using the SigmaOS package manager
-        let pkg_bin = std::env::var("SIGMA_PKG_BIN").unwrap_or_else(|_| "sigma-pkg".to_string());
+        // Prefer sigmaos-pacman — it installs local .pkg.tar.* archives
+        // directly (pacman -U semantics). SIGMA_PKG_BIN overrides the
+        // fallback package-manager binary.
+        let pkg_bin =
+            std::env::var("SIGMA_PKG_BIN").unwrap_or_else(|_| "sigmaos-pacman".to_string());
         let status = std::process::Command::new("sudo")
-            .arg(pkg_bin)
+            .arg(&pkg_bin)
             .arg("install")
-            .arg("--yes")
             .arg(package_path)
             .status()?;
 
