@@ -8,16 +8,16 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-update-system
 - **Description:** SigmaOS rolling release update system
-- **Implementation:** Rust crate — 7 source file(s), ~1179 LOC
+- **Implementation:** Rust crate — 7 source file(s), ~1204 LOC
 - **Language:** rust · **Maturity:** Stable
 - **Tests:** no `tests/` dir · **CI workflows:** 1
-- **Last commit:** docs: refresh AI-AGENT-STATUS.md (generated status, connections, agent rules) (2026-12-09)
-- **Working tree:** clean
+- **Last commit:** Apply pending updates oldest-to-newest, not newest-to-oldest (2026-12-09)
+- **Working tree:** 1 uncommitted change(s)
 
 ## Connection status
 
 - **Origin:** https://github.com/AaryanSinghChauhan09/SigmaOS-update-system.git
-- **Unpushed commits:** 9
+- **Unpushed commits:** 0
 - **Registry:** declared in COMPONENTS.toml
 - **Interconnect:** `tools-sigmaos.sh` present
 - **Provides:** update_manager, release_channel
