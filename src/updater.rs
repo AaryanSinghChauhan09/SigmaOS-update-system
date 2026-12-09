@@ -86,13 +86,9 @@ impl UpdateManager {
             return Ok(());
         }
 
-        // Sort updates by version
-        let mut sorted_updates = updates;
-        sorted_updates.sort_by(|a, b| {
-            Version::parse(&b.new_version)
-                .unwrap_or_else(|_| Version::new(0, 0, 0))
-                .cmp(&Version::parse(&a.new_version).unwrap_or_else(|_| Version::new(0, 0, 0)))
-        });
+        // Apply updates oldest -> newest so the final version is the
+        // newest (applying descending would end on the oldest update).
+        let sorted_updates = sort_updates_ascending(updates);
 
         // Apply updates
         for update in sorted_updates {
@@ -381,6 +377,18 @@ impl UpdateManager {
     }
 }
 
+/// Order updates oldest -> newest by semver so applying them in
+/// sequence ends on the newest version. Unparseable versions sort
+/// first (treated as 0.0.0).
+fn sort_updates_ascending(mut updates: Vec<Update>) -> Vec<Update> {
+    updates.sort_by(|a, b| {
+        Version::parse(&a.new_version)
+            .unwrap_or_else(|_| Version::new(0, 0, 0))
+            .cmp(&Version::parse(&b.new_version).unwrap_or_else(|_| Version::new(0, 0, 0)))
+    });
+    updates
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Update {
     pub current_version: String,
@@ -618,6 +626,23 @@ mod tests {
         assert_eq!(status.channel, "nightly");
         assert!(status.auto_update);
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn sort_updates_ascending_ends_on_newest_aaa() {
+        let mk = |v: &str| Update {
+            current_version: "0.1.0".into(),
+            new_version: v.into(),
+            channel: "stable".into(),
+            package_url: String::new(),
+            signature: String::new(),
+            release_notes: String::new(),
+            published_at: String::new(),
+        };
+        let sorted = sort_updates_ascending(vec![mk("0.3.0"), mk("0.2.0"), mk("0.10.0")]);
+        let vers: Vec<_> = sorted.iter().map(|u| u.new_version.as_str()).collect();
+        // 0.10.0 > 0.3.0 > 0.2.0 — semver order, not lexicographic.
+        assert_eq!(vers, vec!["0.2.0", "0.3.0", "0.10.0"]);
     }
 
     #[test]
