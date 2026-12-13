@@ -4,7 +4,7 @@ use sigmaos_update_system::{UpdateError, UpdateManager};
 #[derive(Parser)]
 #[command(name = "sigmaos-update")]
 #[command(about = "SigmaOS rolling release update system")]
-#[command(version = "0.1.0")]
+#[command(version = "0.2.0")]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -20,6 +20,9 @@ enum Commands {
         /// Force check
         #[arg(short, long)]
         force: bool,
+        /// Output results as JSON
+        #[arg(long)]
+        json: bool,
     },
     /// Update system
     Update {
@@ -47,6 +50,9 @@ enum Commands {
         /// Show detailed status
         #[arg(short, long)]
         detailed: bool,
+        /// Output results as JSON
+        #[arg(long)]
+        json: bool,
     },
     /// Configure update settings
     Config {
@@ -64,15 +70,29 @@ enum Commands {
 
 #[tokio::main]
 async fn main() -> Result<(), UpdateError> {
-    env_logger::init();
+    tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::from_env("SIGMAOS_LOG"))
+        .init();
 
     let cli = Cli::parse();
     let update_manager = UpdateManager::new()?;
 
     match cli.command {
-        Commands::Check { channel, force } => {
+        Commands::Check {
+            channel,
+            force,
+            json,
+        } => {
             let updates = update_manager.check_updates(&channel, force).await?;
-            if updates.is_empty() {
+            if json {
+                let current_version = updates
+                    .first()
+                    .map(|u| u.current_version.as_str())
+                    .unwrap_or("unknown");
+                let out = UpdateManager::check_to_json(&channel, current_version, &updates)
+                    .map_err(UpdateError::Json)?;
+                print!("{}", out);
+            } else if updates.is_empty() {
                 println!("No updates available");
             } else {
                 println!("{} update(s) available:", updates.len());
@@ -115,17 +135,22 @@ async fn main() -> Result<(), UpdateError> {
                 println!("Rolled back to previous version");
             }
         }
-        Commands::Status { detailed } => {
+        Commands::Status { detailed, json } => {
             let status = update_manager.get_status()?;
-            println!("Current version: {}", status.current_version);
-            println!("Update channel: {}", status.channel);
-            println!("Last check: {:?}", status.last_check);
-            println!("Auto update: {}", status.auto_update);
+            if json {
+                let out = UpdateManager::status_to_json(&status).map_err(UpdateError::Json)?;
+                print!("{}", out);
+            } else {
+                println!("Current version: {}", status.current_version);
+                println!("Update channel: {}", status.channel);
+                println!("Last check: {:?}", status.last_check);
+                println!("Auto update: {}", status.auto_update);
 
-            if detailed {
-                println!("\nPending updates:");
-                for update in status.pending_updates {
-                    println!("  {} -> {}", update.current_version, update.new_version);
+                if detailed {
+                    println!("\nPending updates:");
+                    for update in status.pending_updates {
+                        println!("  {} -> {}", update.current_version, update.new_version);
+                    }
                 }
             }
         }

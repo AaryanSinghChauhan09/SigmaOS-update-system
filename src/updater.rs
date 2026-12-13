@@ -1,4 +1,6 @@
+use crate::atomic;
 use crate::error::UpdateError;
+use crate::mirror;
 use crate::notifier::UpdateNotifier;
 use reqwest::Client;
 use semver::Version;
@@ -56,6 +58,8 @@ impl UpdateManager {
         channel: &str,
         force: bool,
     ) -> Result<Vec<Update>, UpdateError> {
+        tracing::info!(channel = channel, force = force, "checking for updates");
+
         let config = self.load_config()?;
 
         // Check if we should check for updates
@@ -79,10 +83,21 @@ impl UpdateManager {
     }
 
     pub async fn update_system(&self, channel: &str, force: bool) -> Result<(), UpdateError> {
+        tracing::info!(channel = channel, "starting system update");
+
+        // Pre-update mirror probe (optional — skipped if mirror not installed)
+        let probe = mirror::probe_mirrors();
+        match &probe {
+            mirror::ProbeOutcome::Probed => tracing::info!("mirror probe succeeded"),
+            mirror::ProbeOutcome::Skipped(reason) => {
+                tracing::warn!(reason = reason.as_str(), "skipping mirror probe")
+            }
+        }
+
         let updates = self.check_updates(channel, force).await?;
 
         if updates.is_empty() {
-            log::info!("No updates available");
+            tracing::info!("no updates available");
             return Ok(());
         }
 
@@ -92,9 +107,12 @@ impl UpdateManager {
 
         // Apply updates
         for update in sorted_updates {
-            log::info!("Updating to version {}", update.new_version);
+            tracing::info!(version = update.new_version.as_str(), "applying update");
             self.apply_update(&update).await?;
+            tracing::info!(version = update.new_version.as_str(), "applied update");
         }
+
+        tracing::info!("system update complete");
 
         // Notify user
         self.notifier.notify_update("System updated successfully")?;
@@ -103,6 +121,8 @@ impl UpdateManager {
     }
 
     pub fn rollback(&self, version: &str) -> Result<(), UpdateError> {
+        tracing::info!(version = version, "starting rollback");
+
         let versions = self.list_versions()?;
 
         if !versions.contains(&version.to_string()) {
@@ -115,6 +135,8 @@ impl UpdateManager {
         // Rollback to target version
         self.apply_rollback(version)?;
 
+        tracing::info!(version = version, "rollback complete");
+
         // Notify user
         self.notifier
             .notify_update(&format!("Rolled back to version {}", version))?;
@@ -123,6 +145,8 @@ impl UpdateManager {
     }
 
     pub fn rollback_to_previous(&self) -> Result<(), UpdateError> {
+        tracing::info!("starting rollback to previous version");
+
         let versions = self.list_versions()?;
 
         if versions.len() < 2 {
@@ -176,6 +200,73 @@ impl UpdateManager {
         Ok(())
     }
 
+    /// Serialise a list of updates as the JSON `check --json` output.
+    pub fn check_to_json(
+        channel: &str,
+        current_version: &str,
+        updates: &[Update],
+    ) -> Result<String, serde_json::Error> {
+        #[derive(Serialize)]
+        struct CheckOutput<'a> {
+            channel: &'a str,
+            current_version: &'a str,
+            updates: Vec<UpdateJson<'a>>,
+        }
+
+        #[derive(Serialize)]
+        struct UpdateJson<'a> {
+            current_version: &'a str,
+            new_version: &'a str,
+            channel: &'a str,
+            release_notes: &'a str,
+        }
+
+        let output = CheckOutput {
+            channel,
+            current_version,
+            updates: updates
+                .iter()
+                .map(|u| UpdateJson {
+                    current_version: &u.current_version,
+                    new_version: &u.new_version,
+                    channel: &u.channel,
+                    release_notes: &u.release_notes,
+                })
+                .collect(),
+        };
+        let mut s = serde_json::to_string(&output)?;
+        s.push('\n');
+        Ok(s)
+    }
+
+    /// Serialise update status as the JSON `status --json` output.
+    pub fn status_to_json(status: &UpdateStatus) -> Result<String, serde_json::Error> {
+        #[derive(Serialize)]
+        struct StatusOutput<'a> {
+            current_version: &'a str,
+            channel: &'a str,
+            last_check: Option<String>,
+            auto_update: bool,
+            pending_updates: usize,
+        }
+
+        let last_check = status.last_check.and_then(|ts| {
+            chrono::DateTime::from_timestamp(ts, 0)
+                .map(|dt| dt.format("%Y-%m-%dT%H:%M:%SZ").to_string())
+        });
+
+        let output = StatusOutput {
+            current_version: &status.current_version,
+            channel: &status.channel,
+            last_check,
+            auto_update: status.auto_update,
+            pending_updates: status.pending_updates.len(),
+        };
+        let mut s = serde_json::to_string(&output)?;
+        s.push('\n');
+        Ok(s)
+    }
+
     fn load_config(&self) -> Result<UpdateConfig, UpdateError> {
         if self.config_path.exists() {
             let content = fs::read_to_string(&self.config_path)?;
@@ -187,22 +278,27 @@ impl UpdateManager {
 
     fn save_config(&self, config: &UpdateConfig) -> Result<(), UpdateError> {
         let content = toml::to_string_pretty(config)?;
-        fs::write(&self.config_path, content)?;
+        atomic::write_atomic(&self.config_path, content.as_bytes(), 0o644)?;
         Ok(())
     }
 
-    fn load_state(&self) -> Result<UpdateState, UpdateError> {
-        if self.state_path.exists() {
-            let content = fs::read_to_string(&self.state_path)?;
-            serde_json::from_str(&content).map_err(|e| UpdateError::State(e.to_string()))
-        } else {
-            Ok(UpdateState::default())
+    pub fn load_state(&self) -> Result<UpdateState, UpdateError> {
+        if !self.state_path.exists() {
+            return Ok(UpdateState::default());
+        }
+        let content = fs::read_to_string(&self.state_path)?;
+        match serde_json::from_str::<UpdateState>(&content) {
+            Ok(state) => Ok(state),
+            Err(e) => {
+                tracing::warn!(error = %e, "state file unparseable, returning default (file not overwritten)");
+                Ok(UpdateState::default())
+            }
         }
     }
 
-    fn save_state(&self, state: &UpdateState) -> Result<(), UpdateError> {
+    pub fn save_state(&self, state: &UpdateState) -> Result<(), UpdateError> {
         let content = serde_json::to_string_pretty(state)?;
-        fs::write(&self.state_path, content)?;
+        atomic::write_atomic(&self.state_path, content.as_bytes(), 0o600)?;
         Ok(())
     }
 
@@ -238,11 +334,17 @@ impl UpdateManager {
         channel: &str,
         current_version: &str,
     ) -> Result<Vec<Update>, UpdateError> {
-        // Fetch updates from update server
+        let base = std::env::var("SIGMAOS_UPDATE_SERVER")
+            .unwrap_or_else(|_| "https://updates.sigmaos.org".to_string());
+
         let url = format!(
-            "https://updates.sigmaos.org/{}/{}",
-            channel, current_version
+            "{}/{}/{}",
+            base.trim_end_matches('/'),
+            channel,
+            current_version
         );
+
+        tracing::debug!(channel = channel, "fetching updates");
 
         let response = self.client.get(&url).send().await?;
 
@@ -380,7 +482,7 @@ impl UpdateManager {
 /// Order updates oldest -> newest by semver so applying them in
 /// sequence ends on the newest version. Unparseable versions sort
 /// first (treated as 0.0.0).
-fn sort_updates_ascending(mut updates: Vec<Update>) -> Vec<Update> {
+pub fn sort_updates_ascending(mut updates: Vec<Update>) -> Vec<Update> {
     updates.sort_by(|a, b| {
         Version::parse(&a.new_version)
             .unwrap_or_else(|_| Version::new(0, 0, 0))
@@ -389,7 +491,7 @@ fn sort_updates_ascending(mut updates: Vec<Update>) -> Vec<Update> {
     updates
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Update {
     pub current_version: String,
     pub new_version: String,
@@ -431,7 +533,7 @@ impl Default for UpdateConfig {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct UpdateState {
     pub last_check: Option<i64>,
     pub versions: Vec<String>,
@@ -676,5 +778,105 @@ mod tests {
         assert!(versions.contains(&"0.2.0".to_string()));
         assert!(versions.contains(&"0.3.0".to_string()));
         let _ = fs::remove_dir_all(&base);
+    }
+
+    // ── New tests for atomic writes and JSON output ──────────────────────────
+
+    #[test]
+    fn save_state_creates_no_tmp_sibling_aaa() {
+        // Arrange
+        let dir = tempfile::tempdir().unwrap();
+        let mgr = UpdateManager::with_paths(
+            dir.path().join("update.toml"),
+            dir.path().join("state.json"),
+        )
+        .unwrap();
+        // Act
+        mgr.save_state(&UpdateState::default()).unwrap();
+        // Assert
+        let tmp = dir.path().join("state.json.tmp");
+        assert!(!tmp.exists(), "stale .tmp sibling should not exist");
+    }
+
+    #[test]
+    fn load_state_returns_default_on_missing_file_aaa() {
+        // Arrange
+        let dir = tempfile::tempdir().unwrap();
+        let mgr = UpdateManager::with_paths(
+            dir.path().join("update.toml"),
+            dir.path().join("nonexistent.json"),
+        )
+        .unwrap();
+        // Act
+        let state = mgr.load_state().unwrap();
+        // Assert
+        assert_eq!(state, UpdateState::default());
+    }
+
+    #[test]
+    fn load_state_returns_default_on_corrupt_file_aaa() {
+        // Arrange
+        let dir = tempfile::tempdir().unwrap();
+        let state_path = dir.path().join("state.json");
+        fs::write(&state_path, b"not valid json").unwrap();
+        let mgr =
+            UpdateManager::with_paths(dir.path().join("update.toml"), state_path.clone()).unwrap();
+        // Act
+        let state = mgr.load_state().unwrap();
+        // Assert: returns default and does NOT overwrite the corrupt file
+        assert_eq!(state, UpdateState::default());
+        let raw = fs::read_to_string(&state_path).unwrap();
+        assert_eq!(raw, "not valid json");
+    }
+
+    #[test]
+    fn check_to_json_empty_updates_aaa() {
+        // Arrange
+        let updates: Vec<Update> = vec![];
+        // Act
+        let json = UpdateManager::check_to_json("stable", "0.1.0", &updates).unwrap();
+        // Assert
+        let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(v["channel"], "stable");
+        assert_eq!(v["current_version"], "0.1.0");
+        assert_eq!(v["updates"].as_array().unwrap().len(), 0);
+    }
+
+    #[test]
+    fn check_to_json_nonempty_updates_aaa() {
+        // Arrange
+        let updates = vec![Update {
+            current_version: "0.1.0".into(),
+            new_version: "0.2.0".into(),
+            channel: "stable".into(),
+            package_url: "https://updates.sigmaos.org/pkg.tar.zst".into(),
+            signature: "sig".into(),
+            release_notes: "notes".into(),
+            published_at: "2026-01-01".into(),
+        }];
+        // Act
+        let json = UpdateManager::check_to_json("stable", "0.1.0", &updates).unwrap();
+        // Assert
+        let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(v["updates"].as_array().unwrap().len(), 1);
+        assert_eq!(v["updates"][0]["new_version"], "0.2.0");
+    }
+
+    #[test]
+    fn status_to_json_null_last_check_aaa() {
+        // Arrange
+        let status = UpdateStatus {
+            current_version: "0.1.0".into(),
+            channel: "stable".into(),
+            last_check: None,
+            auto_update: false,
+            pending_updates: vec![],
+        };
+        // Act
+        let json = UpdateManager::status_to_json(&status).unwrap();
+        // Assert
+        let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert!(v["last_check"].is_null());
+        assert_eq!(v["pending_updates"], 0);
     }
 }

@@ -15,9 +15,11 @@ impl UpdateNotifier {
             .arg(message)
             .status()
         {
-            Ok(status) if !status.success() => log::warn!("notify-send exited with {}", status),
+            Ok(status) if !status.success() => {
+                tracing::warn!(status = %status, "notify-send exited with error")
+            }
             Ok(_) => {}
-            Err(e) => log::warn!("notify-send unavailable: {}", e),
+            Err(e) => tracing::warn!(error = %e, "notify-send unavailable"),
         }
         Ok(())
     }
@@ -30,9 +32,11 @@ impl UpdateNotifier {
             .arg(message)
             .status()
         {
-            Ok(status) if !status.success() => log::warn!("notify-send exited with {}", status),
+            Ok(status) if !status.success() => {
+                tracing::warn!(status = %status, "notify-send exited with error")
+            }
             Ok(_) => {}
-            Err(e) => log::warn!("notify-send unavailable: {}", e),
+            Err(e) => tracing::warn!(error = %e, "notify-send unavailable"),
         }
         Ok(())
     }

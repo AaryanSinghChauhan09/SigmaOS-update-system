@@ -1,0 +1,10 @@
+# Generated for SigmaOS rolling-release update
+[Unit]
+Description=SigmaOS rolling-release update check
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target

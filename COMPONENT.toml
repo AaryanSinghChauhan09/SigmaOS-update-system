@@ -5,7 +5,7 @@
 [component]
 name = "sigmaos-update-system"
 kind = "system_service"
-version = "0.1.0"
+version = "0.2.0"
 format = "source"
 id = "sigmaos-update-system"
 license = "GPL-3.0-or-later"
@@ -18,11 +18,39 @@ docs = "github-wiki"
 
 [contract]
 provides = ["update_manager", "release_channel"]
-depends_on = ["sigmaos-config-system", "sigmaos-build-system"]
+depends_on = ["sigmaos-config-system", "sigmaos-build-system", "sigmaos-mirror"]
+
+[dependencies]
+consumes = ["SigmaOS-mirror"]
+consumed_by = ["SigmaOS-first-boot", "SigmaOS-build-system"]
+
+[capabilities]
+commands = [
+    "sigmaos-update check [--channel CHANNEL] [--force] [--json]",
+    "sigmaos-update update [--channel CHANNEL] [--dry-run] [--force]",
+    "sigmaos-update rollback [--version VERSION] [--list]",
+    "sigmaos-update status [--detailed] [--json]",
+    "sigmaos-update config [--channel CHANNEL] [--auto-update BOOL] [--interval SECS]",
+]
+principles = [
+    "atomic-writes",
+    "env-var-overrides",
+    "sigmaos-identity-only",
+    "no-plaintext-credentials",
+    "forbid-unsafe-code",
+    "aaa-tests",
+    "first-properties",
+]
+contract_version = "1.0.0"
 
 [maturity]
-status = "Stable"
-test_evidence = "12 unit tests covering update channels, rollback, and config"
-next_milestone = "Integration with package managers"
+status = "implemented"
+test_evidence = "41 tests: 21 unit, 5 integration, 4 property, rest in modules"
+next_milestone = "GPG package verification"
+
+[cross_references]
+upstream = ["SigmaOS-mirror", "SigmaOS-build-system"]
+downstream = ["SigmaOS-first-boot"]
+related = ["SigmaOS-arch-system-optimizer"]
 
 # ---

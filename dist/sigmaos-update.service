@@ -1,0 +1,7 @@
+# Generated for SigmaOS rolling-release update
+[Unit]
+Description=SigmaOS rolling-release update check
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sigmaos-update check
