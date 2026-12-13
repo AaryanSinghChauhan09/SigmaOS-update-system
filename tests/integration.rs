@@ -1,4 +1,4 @@
-use sigmaos_update::updater::{Update, UpdateManager, UpdateState, UpdateStatus};
+use sigmaos_update_system::updater::{Update, UpdateManager, UpdateState, UpdateStatus};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 

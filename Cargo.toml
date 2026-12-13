@@ -1,5 +1,5 @@
 [package]
-name = "sigmaos-update"
+name = "sigmaos-update-system"
 version = "0.2.0"
 edition = "2021"
 description = "SigmaOS rolling release update system"

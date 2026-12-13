@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
 
 use clap::{Parser, Subcommand};
-use sigmaos_update::updater::UpdateManager;
-use sigmaos_update::UpdateError;
+use sigmaos_update_system::updater::UpdateManager;
+use sigmaos_update_system::UpdateError;
 use tracing_subscriber::EnvFilter;
 
 #[derive(Parser)]

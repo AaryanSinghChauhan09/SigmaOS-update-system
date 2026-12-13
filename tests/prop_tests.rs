@@ -1,5 +1,5 @@
 use proptest::prelude::*;
-use sigmaos_update::updater::{sort_updates_ascending, Update, UpdateConfig, UpdateState};
+use sigmaos_update_system::updater::{sort_updates_ascending, Update, UpdateConfig, UpdateState};
 
 fn arb_semver() -> impl Strategy<Value = String> {
     // Generate valid semver-like strings: major.minor.patch
