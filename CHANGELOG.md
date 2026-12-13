@@ -25,7 +25,7 @@
 - `save_state` now uses `write_atomic` with mode `0o600`
 - `save_config` now uses `write_atomic` with mode `0o644`
 - `load_state` returns `UpdateState::default()` on missing or corrupt state file (logs `warn!`); corrupt file is not overwritten
-- `Cargo.toml`: package name is `sigmaos-update-system`; version bumped to `0.2.0`; `[[bin]]` section added (`sigmaos-update`); `env_logger` removed; unused `anyhow`/`notify` dependencies pruned
+- `Cargo.toml`: package name is `sigmaos-update` (library target `sigmaos_update_system`); version bumped to `0.2.0`; `[[bin]]` section added (`sigmaos-update`); `env_logger` removed; unused `anyhow`/`notify` dependencies pruned
 - `Cargo.lock` is committed (binary crate; CI cache and audit jobs key on it)
 - All `log::` macro calls replaced with `tracing::` macros throughout
 - `COMPONENT.toml`: component name aligned with crate name; cross-references exposed in both `[dependencies]` and `[cross_references]`

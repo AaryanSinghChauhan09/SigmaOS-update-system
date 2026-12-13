@@ -93,24 +93,37 @@ fn run_with_timeout(bin: &str, args: &[&str], timeout: Duration) -> Result<(), S
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::{Mutex, OnceLock};
+
+    /// `SIGMAOS_MIRROR_BIN` is process-global; tests that touch it must
+    /// not run concurrently, or they race and flake.
+    fn env_lock() -> &'static Mutex<()> {
+        static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+        LOCK.get_or_init(|| Mutex::new(()))
+    }
 
     #[test]
     fn probe_mirrors_skipped_when_binary_missing() {
+        let _guard = env_lock().lock().unwrap();
         std::env::set_var("SIGMAOS_MIRROR_BIN", "/nonexistent/sigmaos-mirror-xyzzy");
         let outcome = probe_mirrors();
         std::env::remove_var("SIGMAOS_MIRROR_BIN");
+        drop(_guard);
         assert!(matches!(outcome, ProbeOutcome::Skipped(_)));
     }
 
     #[test]
     fn probe_mirrors_probed_with_mock_exit_zero() {
         let mock = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/mock_mirror.sh");
-        if !std::path::Path::new(mock).exists() {
-            return; // script created in task 7.3
-        }
+        assert!(
+            std::path::Path::new(mock).exists(),
+            "tests/mock_mirror.sh must exist for the mock probe test"
+        );
+        let _guard = env_lock().lock().unwrap();
         std::env::set_var("SIGMAOS_MIRROR_BIN", mock);
         let outcome = probe_mirrors();
         std::env::remove_var("SIGMAOS_MIRROR_BIN");
+        drop(_guard);
         assert!(matches!(outcome, ProbeOutcome::Probed));
     }
 }
