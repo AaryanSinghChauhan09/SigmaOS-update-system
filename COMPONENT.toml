@@ -3,13 +3,13 @@
 # ---
 
 [component]
-name = "sigmaos-update-system"
+name = "sigmaos-update"
 kind = "system_service"
 version = "0.2.0"
 format = "source"
 id = "sigmaos-update-system"
 license = "GPL-3.0-or-later"
-description = "SigmaOS rolling release update system"
+description = "SigmaOS rolling release update system — channel/pocket-based update manager"
 
 [component.metadata]
 category = "sigmaos"
@@ -17,40 +17,21 @@ branch = "main"
 docs = "github-wiki"
 
 [contract]
-provides = ["update_manager", "release_channel"]
-depends_on = ["sigmaos-config-system", "sigmaos-build-system", "sigmaos-mirror"]
+provides = ["update_manager", "release_channel", "json_status", "atomic_state"]
+depends_on = ["sigmaos-config-system", "sigmaos-build-system"]
 
 [dependencies]
 consumes = ["SigmaOS-mirror"]
 consumed_by = ["SigmaOS-first-boot", "SigmaOS-build-system"]
 
 [capabilities]
-commands = [
-    "sigmaos-update check [--channel CHANNEL] [--force] [--json]",
-    "sigmaos-update update [--channel CHANNEL] [--dry-run] [--force]",
-    "sigmaos-update rollback [--version VERSION] [--list]",
-    "sigmaos-update status [--detailed] [--json]",
-    "sigmaos-update config [--channel CHANNEL] [--auto-update BOOL] [--interval SECS]",
-]
-principles = [
-    "atomic-writes",
-    "env-var-overrides",
-    "sigmaos-identity-only",
-    "no-plaintext-credentials",
-    "forbid-unsafe-code",
-    "aaa-tests",
-    "first-properties",
-]
+commands = ["check", "update", "rollback", "status", "config"]
+principles = ["atomic-writes", "structured-logging", "env-var-overrides", "no-unsafe"]
 contract_version = "1.0.0"
 
 [maturity]
 status = "implemented"
-test_evidence = "41 tests: 21 unit, 5 integration, 4 property, rest in modules"
-next_milestone = "GPG package verification"
-
-[cross_references]
-upstream = ["SigmaOS-mirror", "SigmaOS-build-system"]
-downstream = ["SigmaOS-first-boot"]
-related = ["SigmaOS-arch-system-optimizer"]
+test_evidence = "40 tests: 31 unit (atomic, mirror, updater, channels), 5 integration (mock server, atomic state, corrupt recovery, JSON), 4 property-based (sort order, JSON round-trip, TOML round-trip, pocket stability)"
+next_milestone = "GPG package verification, delta updates"
 
 # ---

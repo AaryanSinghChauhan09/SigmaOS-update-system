@@ -1,68 +1,54 @@
-# Development Guide
+# Development
 
 ## Build & Test
 
 ```sh
-# Build the binary
-cargo build --release
-# Binary produced at: target/release/sigmaos-update
+# Standard build
+cargo build
+cargo build --release   # produces target/release/sigmaos-update
 
-# Run all tests (unit + integration + property)
-cargo test --all
+# All tests (unit + integration + property-based)
+cargo test
 
-# Run with mock mirror for integration tests
-SIGMAOS_MIRROR_BIN=tests/mock_mirror.sh cargo test --all
+# Integration tests with mock mirror
+SIGMAOS_MIRROR_BIN=tests/mock_mirror.sh cargo test
 
-# Check formatting
-cargo fmt --check
-
-# Run clippy (lint)
+# Lint
 cargo clippy -- -D warnings
 
-# Run with verbose logging
-SIGMAOS_LOG=debug sigmaos-update check
+# Format
+cargo fmt
+cargo fmt --check   # for CI
 ```
 
 ## Contribution Workflow
 
-- All work targets `main` directly.
-- Feature branches are used only for tested new features; merge after CI passes.
-- Never create GitHub release tags — SigmaOS uses a rolling-release model.
-- Every PR must pass: `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test --all`.
-- Tests follow the AAA pattern (Arrange / Act / Assert) and FIRST properties.
-- Property tests use `proptest` with at least 256 iterations.
+- Single `main` branch.
+- Feature branches only for work that needs tests; merge after CI is green.
+- Every commit must pass `cargo fmt --check`, `cargo clippy -- -D warnings`, and `cargo test`.
+- No `unsafe` code — the crate enforces `#![forbid(unsafe_code)]`.
+- No hardcoded secrets; use env vars or a secret manager.
+- GPL-3.0-or-later; SigmaOS identity only.
 
 ## AI-Agent Rules
 
-**Domain:** Rolling-release package update management for SigmaOS.
+**Domain:** rolling-release update management for SigmaOS (channel/pocket model,
+atomic state persistence, structured logging, mirror probing).
 
 **Principles:**
-- Single responsibility: this component manages update state and applies packages; it does not manage system configuration, boot, or mirror selection.
-- Atomic writes for all state files (`0600`) and config files.
-- All external binary calls use env-var overrides (`SIGMAOS_MIRROR_BIN`, `SIGMA_PKG_BIN`, `SIGMAOS_UPDATE_SERVER`).
-- No plaintext credentials, tokens, or signing key material in any file.
-- All user-facing output uses SigmaOS identity only.
-- `#![forbid(unsafe_code)]` at crate root.
+- `#![forbid(unsafe_code)]` — no exceptions.
+- Use `tracing::` macros, never `log::` or `env_logger`. Log filter via `SIGMAOS_LOG`.
+- Atomic writes for all state/config files (`write_atomic`).
+- Env-var overrides for all external binaries (`SIGMAOS_MIRROR_BIN`, `SIGMA_PKG_BIN`, `SIGMAOS_UPDATE_SERVER`).
+- Do not log `package_url`, signing key material, or any value from env vars that could contain credentials.
+- Match existing code style; no unrequested refactors.
 
-**Current Status:**
-- 41 tests passing (21 unit, 5 integration, 4 property, rest in modules).
-- Atomic writes implemented for state (0600) and config.
-- `tracing`-based structured logging controlled by `SIGMAOS_LOG`.
-- JSON output on `check --json` and `status --json`.
-- Pre-update mirror probe via `SIGMAOS_MIRROR_BIN`.
-- Systemd timer and service in `dist/`.
-- CI pipeline in `.github/workflows/ci.yml`.
+**Current status:** 40 tests passing; `cargo build --release` produces `sigmaos-update`.
 
-**Known Gaps (do not resolve without product sign-off):**
-- GPG / minisign cryptographic package verification is not implemented; `verify_package` only checks non-empty signature and archive.
-- Delta updates are not supported; every update downloads a full package archive.
-- No GUI notifier beyond best-effort `notify-send`.
-- No btrfs snapshot integration before applying updates.
-- `sigmaos-mirror apply` integration after probe is not wired.
-- Existing GitHub release tags (if any) should be removed to match the rolling-release model; this is a GitHub UI action outside this spec.
-
-**Future Development Guidance:**
-- When adding a new subcommand, add `--json` output from the start.
-- Any new state field must use `#[serde(default)]` to maintain forward compatibility.
-- New external binary calls must use env-var overrides and have mock-based tests.
-- Property tests are required for any new serialisation type.
+**Known Gaps:**
+- GPG/ed25519 cryptographic package verification (currently only checks non-empty signature string).
+- Delta updates (currently downloads full packages).
+- GUI notifier integration beyond `notify-send`.
+- btrfs snapshot integration for rollback (currently only swaps a version string).
+- `sigmaos-mirror apply` integration (currently only probes mirrors).
+- Existing GitHub release tags should be removed (rolling-release model; no tags).

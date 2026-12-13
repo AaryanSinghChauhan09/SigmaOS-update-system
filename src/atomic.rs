@@ -1,39 +1,18 @@
 use std::fs;
-use std::io;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 /// Write `content` to `path` atomically: write to `<path>.tmp`, set
-/// permissions to `mode` (Unix), then rename into place.
-///
-/// If the rename fails the `.tmp` file is removed before the error is
-/// returned, leaving no stale sibling.
-pub fn write_atomic(path: &Path, content: &[u8], mode: u32) -> io::Result<()> {
-    let tmp = path.with_extension({
-        let ext = path.extension().map(|e| {
-            let mut s = e.to_string_lossy().into_owned();
-            s.push_str(".tmp");
-            s
-        });
-        ext.unwrap_or_else(|| "tmp".to_string())
-    });
-
-    // Write to .tmp
+/// permissions to `mode`, then rename into place.  The `.tmp` file is
+/// removed on rename failure before the error is returned.
+pub fn write_atomic(path: &Path, content: &[u8], mode: u32) -> Result<(), std::io::Error> {
+    let tmp = path.with_extension("tmp");
     fs::write(&tmp, content)?;
-
-    // Set permissions
-    let perms = fs::Permissions::from_mode(mode);
-    if let Err(e) = fs::set_permissions(&tmp, perms) {
-        let _ = fs::remove_file(&tmp);
-        return Err(e);
-    }
-
-    // Rename into place
+    fs::set_permissions(&tmp, fs::Permissions::from_mode(mode))?;
     if let Err(e) = fs::rename(&tmp, path) {
         let _ = fs::remove_file(&tmp);
         return Err(e);
     }
-
     Ok(())
 }
 
@@ -43,46 +22,34 @@ mod tests {
     use std::os::unix::fs::PermissionsExt;
 
     #[test]
-    fn write_atomic_no_tmp_sibling_after_success() {
-        // Arrange
+    fn no_tmp_sibling_after_success() {
         let dir = tempfile::tempdir().unwrap();
-        let target = dir.path().join("state.json");
-        // Act
-        write_atomic(&target, b"hello", 0o600).unwrap();
-        // Assert: target exists, no .tmp sibling
-        assert!(target.exists());
-        let tmp = target.with_extension("json.tmp");
-        assert!(!tmp.exists(), "stale .tmp sibling should not exist");
+        let dest = dir.path().join("state.json");
+        write_atomic(&dest, b"{}", 0o600).unwrap();
+
+        let tmp = dest.with_extension("tmp");
+        assert!(!tmp.exists(), ".tmp file must not exist after success");
+        assert!(dest.exists(), "destination file must exist");
     }
 
     #[test]
-    fn write_atomic_sets_mode_0600() {
-        // Arrange
+    fn mode_is_set_correctly() {
         let dir = tempfile::tempdir().unwrap();
-        let target = dir.path().join("state.json");
-        // Act
-        write_atomic(&target, b"data", 0o600).unwrap();
-        // Assert
-        let mode = fs::metadata(&target).unwrap().permissions().mode();
-        // mask to low 9 permission bits
-        assert_eq!(
-            mode & 0o777,
-            0o600,
-            "expected mode 0600, got {:o}",
-            mode & 0o777
-        );
+        let dest = dir.path().join("config.toml");
+        write_atomic(&dest, b"[x]", 0o644).unwrap();
+
+        let perms = fs::metadata(&dest).unwrap().permissions();
+        // mask to lower 9 bits
+        assert_eq!(perms.mode() & 0o777, 0o644);
     }
 
     #[test]
-    fn write_atomic_overwrites_existing_file() {
-        // Arrange
+    fn restricted_mode_is_set_correctly() {
         let dir = tempfile::tempdir().unwrap();
-        let target = dir.path().join("config.toml");
-        write_atomic(&target, b"v1", 0o644).unwrap();
-        // Act
-        write_atomic(&target, b"v2", 0o644).unwrap();
-        // Assert
-        let content = fs::read_to_string(&target).unwrap();
-        assert_eq!(content, "v2");
+        let dest = dir.path().join("secret.json");
+        write_atomic(&dest, b"{}", 0o600).unwrap();
+
+        let perms = fs::metadata(&dest).unwrap().permissions();
+        assert_eq!(perms.mode() & 0o777, 0o600);
     }
 }

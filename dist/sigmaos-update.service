@@ -1,7 +1,25 @@
 # Generated for SigmaOS rolling-release update
 [Unit]
-Description=SigmaOS rolling-release update check
+Description=SigmaOS Update Service
+Documentation=https://github.com/AaryanSinghChauhan09/SigmaOS-update-system/wiki
+After=network-online.target
+Wants=network-online.target
 
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/sigmaos-update check
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sigmaos-update
+Environment=SIGMAOS_LOG=info
+# Run as an unprivileged user; adjust if system-wide writes are needed
+User=nobody
+Group=nobody
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/sigmaos
+
+[Install]
+WantedBy=multi-user.target

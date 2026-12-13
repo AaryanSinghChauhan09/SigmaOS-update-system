@@ -1,92 +1,94 @@
 # SigmaOS Update System
 
-`SigmaOS-update-system` manages rolling-release package updates for SigmaOS:
-checking for new packages, downloading and verifying them, applying via
-`sigmaos-pacman`, and rolling back when needed.
+Channel/pocket-based rolling-release update manager for SigmaOS.
 
-## Overview
-
-- Channel model: `stable` / `beta` / `nightly`, mapped to release pockets.
-- Atomic state and config writes (`.tmp` + rename, mode `0600`).
-- Structured logging via `tracing`, controlled by `SIGMAOS_LOG`.
-- Pre-update mirror probe via `SIGMAOS_MIRROR_BIN`.
-- JSON output on `check` and `status` for scripting and GUI integration.
-- Systemd timer and service in `dist/`.
+> **Status:** experimental prototype. The update server (`updates.sigmaos.org`)
+> does not exist yet, so `check` returns an empty list on a live system.
+> See [Known Gaps](wiki/Development.md) for the full list.
 
 ## Subcommands
 
-### `check`
+### `sigmaos-update check`
 
 Check for available updates.
 
 ```sh
-sigmaos-update check
-sigmaos-update check --channel nightly
-sigmaos-update check --force
-sigmaos-update check --json        # machine-readable output
+sigmaos-update check                    # stable channel
+sigmaos-update check --channel nightly  # nightly channel
+sigmaos-update check --force            # skip interval check
+sigmaos-update check --json             # JSON output
 ```
 
-### `update`
+### `sigmaos-update update`
 
-Apply all pending updates.
+Fetch and install available updates.
 
 ```sh
 sigmaos-update update
-sigmaos-update update --dry-run    # preview without applying
 sigmaos-update update --channel beta
+sigmaos-update update --dry-run         # show what would be installed
+sigmaos-update update --force
 ```
 
-### `rollback`
+### `sigmaos-update rollback`
 
-Revert to a previous version.
+Roll back to a previous version.
 
 ```sh
-sigmaos-update rollback            # roll back to previous version
-sigmaos-update rollback --list     # list all recorded versions
-sigmaos-update rollback --version 0.1.0
+sigmaos-update rollback                  # roll back to previous
+sigmaos-update rollback --version 0.1.0  # roll back to specific version
+sigmaos-update rollback --list           # list available versions
 ```
 
-### `status`
+### `sigmaos-update status`
 
-Show current update status.
+Show the current update status.
 
 ```sh
 sigmaos-update status
 sigmaos-update status --detailed
-sigmaos-update status --json       # machine-readable output
+sigmaos-update status --json
 ```
 
-### `config`
+### `sigmaos-update config`
 
-Adjust update settings.
+Configure update settings.
 
 ```sh
-sigmaos-update config --channel nightly
+sigmaos-update config --channel stable
 sigmaos-update config --auto-update true
-sigmaos-update config --interval 3600
+sigmaos-update config --interval 43200   # 12 hours in seconds
 ```
 
 ## Environment Variables
 
 | Variable | Default | Purpose |
-|----------|---------|---------|
-| `SIGMAOS_LOG` | `warn` | Log level (`trace`/`debug`/`info`/`warn`/`error`) |
-| `SIGMAOS_UPDATE_SERVER` | `https://updates.sigmaos.org` | Override update server base URL |
-| `SIGMAOS_MIRROR_BIN` | `sigmaos-mirror` | Override mirror probe binary |
-| `SIGMA_PKG_BIN` | `sigmaos-pacman` | Override package manager binary |
+|---|---|---|
+| `SIGMAOS_LOG` | _(unset)_ | Log filter (e.g. `info`, `debug`, `sigmaos_update=trace`) |
+| `SIGMAOS_MIRROR_BIN` | `sigmaos-mirror` | Path to mirror probe binary |
+| `SIGMAOS_UPDATE_SERVER` | `https://updates.sigmaos.org` | Update server base URL |
+| `SIGMA_PKG_BIN` | `sigmaos-pacman` | Package manager binary for installs |
 
 ## Build & Test
 
 ```sh
-cargo build --release
-cargo test --all
-cargo fmt --check
+cargo build
+cargo build --release           # produces target/release/sigmaos-update
+cargo test
 cargo clippy -- -D warnings
+cargo fmt --check
+```
+
+Run integration tests with the mock mirror:
+
+```sh
+SIGMAOS_MIRROR_BIN=tests/mock_mirror.sh cargo test
 ```
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [wiki/Development.md](wiki/Development.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Single `main` branch; feature branches
+only for work needing tests, merged after CI is green.
 
 ## License
 
@@ -94,7 +96,7 @@ GPL-3.0-or-later
 
 ## See Also
 
-- [SigmaOS-mirror](https://github.com/AaryanSinghChauhan09/SigmaOS-mirror) — mirror probe, consulted before downloads
-- [SigmaOS-arch-system-optimizer](https://github.com/AaryanSinghChauhan09/SigmaOS-arch-system-optimizer) — applied after update
-- [SigmaOS-first-boot](https://github.com/AaryanSinghChauhan09/SigmaOS-first-boot) — calls update check on first run
-- [SigmaOS-build-system](https://github.com/AaryanSinghChauhan09/SigmaOS-build-system) — produces packages consumed here
+- [SigmaOS-mirror](../SigmaOS-mirror/README.md) — mirror selection and health probing
+- [SigmaOS-arch-system-optimizer](../SigmaOS-arch-system-optimizer/README.md) — system optimisation layer
+- [SigmaOS-first-boot](../SigmaOS-first-boot/README.md) — first-boot setup (consumes this component)
+- [SigmaOS-build-system](../SigmaOS-build-system/README.md) — build system (consumes this component)

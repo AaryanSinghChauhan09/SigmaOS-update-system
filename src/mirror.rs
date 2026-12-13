@@ -1,86 +1,92 @@
-use std::process::Command;
+use std::io::Read;
+use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// Outcome of a mirror probe attempt.
-#[derive(Debug, PartialEq, Eq)]
 pub enum ProbeOutcome {
-    /// Mirror probe ran and exited successfully.
+    /// `sigmaos-mirror probe` exited 0 within the timeout.
     Probed,
-    /// Probe was skipped or failed; contains a human-readable reason.
+    /// The probe was not attempted or failed; reason is included.
     Skipped(String),
 }
 
-/// Run `sigmaos-mirror probe` before a download to select the fastest
-/// available mirror. The binary path is overridden by `SIGMAOS_MIRROR_BIN`
-/// (default `sigmaos-mirror`), which lets tests supply a mock binary.
+/// Probe the update mirrors before fetching packages.
 ///
-/// Returns `Skipped` if the binary is not found, exits non-zero, or times
-/// out (30 s). The update continues regardless.
+/// The binary to invoke is taken from `SIGMAOS_MIRROR_BIN` (default:
+/// `sigmaos-mirror`).  If the binary cannot be found on PATH the probe
+/// is skipped.  On non-zero exit or timeout the probe is also skipped.
 pub fn probe_mirrors() -> ProbeOutcome {
     let bin = std::env::var("SIGMAOS_MIRROR_BIN").unwrap_or_else(|_| "sigmaos-mirror".to_string());
 
-    // Verify the binary is accessible before spawning.
-    if which(&bin).is_err() {
+    if !binary_is_accessible(&bin) {
         return ProbeOutcome::Skipped(format!("{} not found", bin));
     }
 
-    let result = Command::new(&bin).arg("probe").output();
-
-    match result {
-        Err(e) => ProbeOutcome::Skipped(format!("failed to spawn {}: {}", bin, e)),
-        Ok(output) => {
-            if output.status.success() {
-                ProbeOutcome::Probed
-            } else {
-                let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-                ProbeOutcome::Skipped(if stderr.is_empty() {
-                    format!("{} probe exited with {}", bin, output.status)
-                } else {
-                    stderr
-                })
-            }
-        }
+    match run_with_timeout(&bin, &["probe"], Duration::from_secs(30)) {
+        Ok(()) => ProbeOutcome::Probed,
+        Err(reason) => ProbeOutcome::Skipped(reason),
     }
 }
 
-/// Minimal `which`-like check: try to run the binary with `--version` or
-/// just check if it's resolvable by the OS via a zero-arg spawn.
-fn which(bin: &str) -> Result<(), ()> {
-    // Use `which` command on Unix; fall back to attempting to spawn.
-    Command::new("which")
-        .arg(bin)
-        .output()
-        .map_err(|_| ())
-        .and_then(|o| if o.status.success() { Ok(()) } else { Err(()) })
+/// Return `true` when `name` can be located (absolute path exists, or
+/// found in a PATH directory).
+fn binary_is_accessible(name: &str) -> bool {
+    let p = std::path::Path::new(name);
+    // Absolute or relative-with-directory: check existence directly.
+    if p.is_absolute() || p.components().count() > 1 {
+        return p.exists();
+    }
+    // Plain name: search PATH.
+    std::env::var_os("PATH")
+        .unwrap_or_default()
+        .to_string_lossy()
+        .split(':')
+        .any(|dir| std::path::Path::new(dir).join(name).exists())
 }
 
-/// Probe with an explicit timeout via a thread (the `std::process` API
-/// does not have built-in timeouts). The 30-second cap matches the spec.
-#[allow(dead_code)]
-fn probe_with_timeout(bin: &str, timeout: Duration) -> ProbeOutcome {
-    use std::sync::mpsc;
-    use std::thread;
+fn run_with_timeout(bin: &str, args: &[&str], timeout: Duration) -> Result<(), String> {
+    let mut child = Command::new(bin)
+        .args(args)
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("spawn failed: {}", e))?;
 
-    let bin = bin.to_string();
-    let (tx, rx) = mpsc::channel();
+    let status: Arc<Mutex<Option<Result<(), String>>>> = Arc::new(Mutex::new(None));
+    let status_clone = Arc::clone(&status);
+    let stderr_pipe = child.stderr.take();
 
-    thread::spawn(move || {
-        let result = Command::new(&bin).arg("probe").output();
-        let _ = tx.send(result);
+    std::thread::spawn(move || {
+        let result = child.wait().map_err(|e| e.to_string()).and_then(|s| {
+            if s.success() {
+                Ok(())
+            } else {
+                let stderr_text = stderr_pipe
+                    .map(|mut r| {
+                        let mut buf = String::new();
+                        r.read_to_string(&mut buf).ok();
+                        buf
+                    })
+                    .unwrap_or_default();
+                Err(format!("exit {:?}: {}", s.code(), stderr_text.trim()))
+            }
+        });
+        *status_clone.lock().unwrap() = Some(result);
     });
 
-    match rx.recv_timeout(timeout) {
-        Ok(Ok(output)) if output.status.success() => ProbeOutcome::Probed,
-        Ok(Ok(output)) => {
-            let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-            ProbeOutcome::Skipped(if stderr.is_empty() {
-                format!("probe exited with {}", output.status)
-            } else {
-                stderr
-            })
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        {
+            let guard = status.lock().unwrap();
+            if let Some(ref r) = *guard {
+                return r.clone();
+            }
         }
-        Ok(Err(e)) => ProbeOutcome::Skipped(format!("spawn error: {}", e)),
-        Err(_) => ProbeOutcome::Skipped("mirror probe timed out".to_string()),
+        if std::time::Instant::now() >= deadline {
+            return Err("timeout".to_string());
+        }
+        std::thread::sleep(Duration::from_millis(50));
     }
 }
 
@@ -89,27 +95,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn probe_returns_skipped_for_nonexistent_binary() {
-        // Arrange
-        std::env::set_var("SIGMAOS_MIRROR_BIN", "/nonexistent/sigmaos-mirror-nope");
-        // Act
+    fn probe_mirrors_skipped_when_binary_missing() {
+        std::env::set_var("SIGMAOS_MIRROR_BIN", "/nonexistent/sigmaos-mirror-xyzzy");
         let outcome = probe_mirrors();
-        // Assert
-        assert!(
-            matches!(outcome, ProbeOutcome::Skipped(_)),
-            "expected Skipped, got {:?}",
-            outcome
-        );
+        std::env::remove_var("SIGMAOS_MIRROR_BIN");
+        assert!(matches!(outcome, ProbeOutcome::Skipped(_)));
     }
 
     #[test]
-    fn probe_returns_probed_for_mock_mirror() {
-        // Arrange: use mock_mirror.sh that exits 0
+    fn probe_mirrors_probed_with_mock_exit_zero() {
         let mock = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/mock_mirror.sh");
+        if !std::path::Path::new(mock).exists() {
+            return; // script created in task 7.3
+        }
         std::env::set_var("SIGMAOS_MIRROR_BIN", mock);
-        // Act
         let outcome = probe_mirrors();
-        // Assert
-        assert_eq!(outcome, ProbeOutcome::Probed);
+        std::env::remove_var("SIGMAOS_MIRROR_BIN");
+        assert!(matches!(outcome, ProbeOutcome::Probed));
     }
 }

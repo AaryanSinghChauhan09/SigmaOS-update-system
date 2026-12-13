@@ -1,32 +1,29 @@
-# Status: SigmaOS Update System
+# Status — SigmaOS Update System
 
-**Domain:** Rolling-release package update management for SigmaOS.
+**Domain:** rolling-release update management
 
-**Current Version:** 0.2.0  
-**Maturity:** Implemented  
-**Tests:** 41 passing (unit + integration + property)
+## Current State
 
-## What Works
+| Item | Status |
+|---|---|
+| Binary name | `sigmaos-update` |
+| Version | `0.2.0` |
+| Build | `cargo build --release` → `target/release/sigmaos-update` |
+| Tests | 40 passing (unit, integration, property-based) |
+| Clippy | Clean (`-D warnings`) |
 
-- `check`, `update`, `rollback`, `status`, `config` CLI subcommands
-- Channel model (`stable`/`beta`/`nightly`) → pocket mapping
-- Atomic state/config writes (mode `0600`)
-- Structured logging via `tracing`, level controlled by `SIGMAOS_LOG`
-- JSON output via `--json` flag on `check` and `status`
-- Pre-update mirror probe via `SIGMAOS_MIRROR_BIN`
-- Systemd timer and service in `dist/`
-- Full test suite: unit, integration (mockito), property (proptest)
+## Subcommands
+
+- `check` — query update server; `--json` output supported
+- `update` — fetch, verify, install; probes mirrors first
+- `rollback` — revert to a previous or specific version
+- `status` — show current version, channel, last check; `--json` output supported
+- `config` — set channel, auto-update, check interval
 
 ## Known Gaps
 
-- GPG / minisign cryptographic package verification not yet implemented
-- Delta updates not supported
-- No btrfs snapshot before applying updates
-- `sigmaos-mirror apply` integration not wired
-- Existing GitHub release tags (if any) conflict with rolling-release model and should be removed
-
-## See Also
-
-- [Architecture](wiki/Architecture.md)
-- [Development](wiki/Development.md)
-- [COMPONENT.toml](COMPONENT.toml)
+- No cryptographic package verification (GPG/ed25519)
+- No delta updates
+- No btrfs snapshot integration for rollback
+- Update server (`updates.sigmaos.org`) does not exist yet
+- `sigmaos-mirror apply` integration not implemented

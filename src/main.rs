@@ -1,5 +1,9 @@
+#![forbid(unsafe_code)]
+
 use clap::{Parser, Subcommand};
-use sigmaos_update_system::{UpdateError, UpdateManager};
+use sigmaos_update::updater::UpdateManager;
+use sigmaos_update::UpdateError;
+use tracing_subscriber::EnvFilter;
 
 #[derive(Parser)]
 #[command(name = "sigmaos-update")]
@@ -20,7 +24,7 @@ enum Commands {
         /// Force check
         #[arg(short, long)]
         force: bool,
-        /// Output results as JSON
+        /// Output as JSON
         #[arg(long)]
         json: bool,
     },
@@ -50,7 +54,7 @@ enum Commands {
         /// Show detailed status
         #[arg(short, long)]
         detailed: bool,
-        /// Output results as JSON
+        /// Output as JSON
         #[arg(long)]
         json: bool,
     },
@@ -71,7 +75,7 @@ enum Commands {
 #[tokio::main]
 async fn main() -> Result<(), UpdateError> {
     tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::from_env("SIGMAOS_LOG"))
+        .with_env_filter(EnvFilter::from_env("SIGMAOS_LOG"))
         .init();
 
     let cli = Cli::parse();
@@ -89,8 +93,8 @@ async fn main() -> Result<(), UpdateError> {
                     .first()
                     .map(|u| u.current_version.as_str())
                     .unwrap_or("unknown");
-                let out = UpdateManager::check_to_json(&channel, current_version, &updates)
-                    .map_err(UpdateError::Json)?;
+                let out =
+                    UpdateManager::check_to_json(&channel, current_version, &updates).unwrap();
                 print!("{}", out);
             } else if updates.is_empty() {
                 println!("No updates available");
@@ -138,7 +142,7 @@ async fn main() -> Result<(), UpdateError> {
         Commands::Status { detailed, json } => {
             let status = update_manager.get_status()?;
             if json {
-                let out = UpdateManager::status_to_json(&status).map_err(UpdateError::Json)?;
+                let out = UpdateManager::status_to_json(&status).unwrap();
                 print!("{}", out);
             } else {
                 println!("Current version: {}", status.current_version);

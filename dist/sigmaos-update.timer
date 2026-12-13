@@ -1,10 +1,14 @@
 # Generated for SigmaOS rolling-release update
 [Unit]
-Description=SigmaOS rolling-release update check
+Description=SigmaOS Update Timer
+Documentation=https://github.com/AaryanSinghChauhan09/SigmaOS-update-system/wiki
 
 [Timer]
-OnCalendar=daily
+OnBootSec=10min
+OnUnitActiveSec=24h
 Persistent=true
+RandomizedDelaySec=30min
+Unit=sigmaos-update.service
 
 [Install]
 WantedBy=timers.target

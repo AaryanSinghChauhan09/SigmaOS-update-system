@@ -43,7 +43,12 @@ case "$cmd" in
     ;;
   test)  have_cargo && cargo test --manifest-path "$here/Cargo.toml" || echo "no cargo targets" ;;
   build) have_cargo && cargo build --release --manifest-path "$here/Cargo.toml" || echo "no cargo targets" ;;
-  deps)  deps_list | sort -u ;;
+  deps)
+    deps_list | sort -u
+    # Explicit runtime dependency not in COMPONENT.toml [contract] depends_on
+    echo "SigmaOS-mirror"
+    ;;
+
   check)
     # Verify every declared dep resolves to a sibling repo.
     missing=0

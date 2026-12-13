@@ -3,41 +3,33 @@
 ## Channel → Pocket Mapping
 
 | Channel | Pocket | Description |
-|---------|--------|-------------|
-| `stable` | `stable` | Production-ready releases; full support |
-| `beta` | `testing` | Pre-release candidates; security fixes only after full-support window |
-| `nightly` | `unstable` | Latest builds; no support window guarantee |
-| `security` | `security` | Security-only fixes; available on all channels |
-| custom | _(same as channel)_ | Falls through to raw channel name |
+|---|---|---|
+| `stable` | `stable` | Production-ready releases; widest testing |
+| `beta` | `testing` | Pre-release candidates; moderate stability |
+| `nightly` | `unstable` | Latest builds; may contain regressions |
+| `security` | `security` | Security-only updates on any channel |
+| _(custom)_ | _(same)_ | Any other string passes through unchanged |
+
+The pocket name is used by the future `sigmaos-pockets` repository for
+Debian-style repository routing.
 
 ## Check Interval
 
-The default check interval is 86400 seconds (24 hours). Configure it:
+The default check interval is **86400 seconds** (24 hours). Configure it:
 
 ```sh
-sigmaos-update config --interval 3600   # check hourly
-sigmaos-update config --interval 86400  # check daily (default)
+sigmaos-update config --interval 43200   # 12 hours
 ```
 
-## Auto-Update Configuration
+The timer (`dist/sigmaos-update.timer`) adds a randomised delay of up to
+30 minutes to spread load across machines.
 
-Auto-update is disabled by default. Enable it:
+## Auto-Update
+
+Auto-update is **off** by default. Enable it:
 
 ```sh
 sigmaos-update config --auto-update true
 ```
 
-When enabled, `sigmaos-update` applies available updates automatically
-after each successful check. The systemd timer (see
-[Systemd Integration](Systemd-Integration.md)) triggers this check daily.
-
-## Configuration File
-
-Stored at `$XDG_CONFIG_HOME/sigmaos/update.toml`:
-
-```toml
-channel = "stable"
-auto_update = false
-check_interval = 86400
-notify_updates = true
-```
+When enabled, `sigmaos-update update` runs unattended via the systemd timer.

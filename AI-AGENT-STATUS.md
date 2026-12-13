@@ -1,54 +1,42 @@
-# AI-Agent Status: SigmaOS Update System
+# AI-Agent Status — SigmaOS Update System
 
-**Domain:** Rolling-release package update management for SigmaOS.  
-This component is NOT an init system or configuration system; do not apply
-patterns from those domains here.
+## Domain
 
-## Principles in Effect
+Rolling-release update management for SigmaOS. This component manages
+channel-based update checking, package download, verification, installation,
+and rollback. It is **not** an init system or first-boot tool.
 
-- `#![forbid(unsafe_code)]` at crate root
-- Atomic writes (`.tmp` + rename) for all state files, mode `0600`
-- Env-var overrides for every external binary call
-- AAA test pattern + FIRST properties; `proptest` for property tests
-- `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test` must pass before commit
-- No plaintext credentials anywhere
-- SigmaOS identity only in user-facing output
+## Rules for AI Agents
 
-## Current State (v0.2.0)
+- `#![forbid(unsafe_code)]` — no exceptions, ever.
+- Use `tracing::` macros only. Never use `log::`, `env_logger`, or `println!` for diagnostics.
+- Log filter is controlled by `SIGMAOS_LOG` env var.
+- All state/config writes must go through `atomic::write_atomic`.
+- External binary paths must be overridable via env vars (`SIGMAOS_MIRROR_BIN`, `SIGMA_PKG_BIN`).
+- Never log `package_url`, signing key material, or any value from env vars that could contain credentials.
+- Match existing code style. No unrequested refactors.
+- All changes must pass `cargo fmt --check`, `cargo clippy -- -D warnings`, and `cargo test` before commit.
+- Push to `main` only. No release tags (rolling-release model).
 
-| Feature | Status |
-|---------|--------|
-| Atomic state/config writes | ✅ Implemented |
-| `tracing` structured logging | ✅ Implemented |
-| `--json` output for `check`/`status` | ✅ Implemented |
-| Mirror probe (`SIGMAOS_MIRROR_BIN`) | ✅ Implemented |
-| Systemd timer + service | ✅ In `dist/` |
-| Integration tests (mockito) | ✅ 5 tests |
-| Property tests (proptest) | ✅ 4 properties |
-| CI pipeline | ✅ `.github/workflows/ci.yml` |
-| Wiki | ✅ 7 pages in `wiki/` |
-| COMPONENT.toml governance | ✅ Updated |
+## Current Capabilities
 
-## Known Gaps (require product decision before closing)
+| Capability | Implemented |
+|---|---|
+| Atomic state writes (0o600) | ✅ |
+| Atomic config writes (0o644) | ✅ |
+| Corrupt-state recovery | ✅ |
+| `tracing`-based structured logging | ✅ |
+| JSON output for `check` and `status` | ✅ |
+| Pre-update mirror probe | ✅ |
+| Systemd unit files | ✅ |
+| Integration tests (mockito) | ✅ |
+| Property-based tests (proptest, 256 cases) | ✅ |
+| CI pipeline | ✅ |
+| Cryptographic package verification | ❌ |
+| Delta updates | ❌ |
+| btrfs snapshot rollback | ❌ |
 
-1. **GPG/minisign verification** — `verify_package` checks non-empty signature string only; no cryptographic check.
-2. **Delta updates** — full package archive downloaded every time.
-3. **GUI notifier** — only best-effort `notify-send`; no dedicated notifier daemon.
-4. **Btrfs snapshot before update** — no filesystem snapshot taken pre-apply.
-5. **`sigmaos-mirror apply` integration** — probe runs but apply is not called.
-6. **GitHub release tags** — if any exist, they conflict with rolling-release model and should be deleted via GitHub UI.
+## Component Relationships
 
-## Safe Changes for Agents
-
-- Add new CLI flags with `--json` output from the start
-- Add new `#[serde(default)]` fields to `UpdateState` or `UpdateConfig`
-- Add unit tests for new logic
-- Update wiki pages for new behaviour
-- Update `COMPONENT.toml` `test_evidence` count after adding tests
-
-## Unsafe Changes (require human review)
-
-- Changing `save_state` or `save_config` write path
-- Adding network calls outside the `fetch_updates` path
-- Modifying the `UpdateError` variant set
-- Changing file permission modes
+- **Consumes:** `SigmaOS-mirror` (mirror probe binary)
+- **Consumed by:** `SigmaOS-first-boot`, `SigmaOS-build-system`

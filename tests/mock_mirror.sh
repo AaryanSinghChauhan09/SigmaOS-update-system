@@ -1,4 +1,4 @@
 #!/bin/sh
-# SigmaOS mock mirror probe stub — always succeeds.
-# Used by tests/integration.rs and src/mirror.rs tests.
+# Mock sigmaos-mirror stub for testing.
+# Always exits 0 (success) regardless of arguments.
 exit 0
