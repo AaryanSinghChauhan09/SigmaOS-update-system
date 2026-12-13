@@ -121,3 +121,94 @@ fn status_to_json_null_last_check_is_valid() {
     assert!(v["last_check"].is_null());
     assert_eq!(v["pending_updates"], 0);
 }
+
+// ── CLI-level --json tests ────────────────────────────────────────────────────
+
+/// Path of the built `sigmaos-update` binary, as provided by cargo for
+/// integration tests.
+fn sigmaos_update_bin() -> std::path::PathBuf {
+    for key in [
+        "CARGO_BIN_EXE_sigmaos-update",
+        "CARGO_BIN_EXE_sigmaos_update",
+    ] {
+        if let Ok(path) = std::env::var(key) {
+            return std::path::PathBuf::from(path);
+        }
+    }
+    panic!("cargo must set CARGO_BIN_EXE_sigmaos-update for integration tests");
+}
+
+/// Run the CLI hermetically: a clean environment where only the config dir
+/// and update-server overrides are set, so nothing touches the real HOME.
+async fn run_cli(args: &[&str], config_dir: &std::path::Path, server: Option<&str>) -> String {
+    let mut cmd = tokio::process::Command::new(sigmaos_update_bin());
+    cmd.args(args)
+        .env_clear()
+        .env("SIGMAOS_CONFIG_DIR", config_dir)
+        .env("SIGMAOS_LOG", "warn");
+    if let Some(server) = server {
+        cmd.env("SIGMAOS_UPDATE_SERVER", server);
+    }
+    let output = cmd.output().await.expect("sigmaos-update must run");
+    assert!(
+        output.status.success(),
+        "CLI {:?} failed: {}",
+        args,
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).expect("stdout must be valid UTF-8")
+}
+
+#[tokio::test]
+async fn cli_status_json_outputs_valid_json_with_required_fields() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = run_cli(&["status", "--json"], dir.path(), None).await;
+
+    let v: serde_json::Value =
+        serde_json::from_str(out.trim_end()).expect("status --json must print valid JSON");
+    assert_eq!(v["current_version"], "0.1.0");
+    assert_eq!(v["channel"], "stable");
+    assert!(v.get("last_check").is_some(), "last_check key required");
+    assert!(v.get("auto_update").is_some(), "auto_update key required");
+    assert_eq!(v["pending_updates"], 0);
+    assert!(
+        out.ends_with('\n'),
+        "JSON output must be newline-terminated"
+    );
+}
+
+#[tokio::test]
+async fn cli_check_json_outputs_updates_from_mock_server() {
+    let updates = vec![make_update("0.1.0", "0.2.0")];
+    let body = serde_json::to_string(&updates).unwrap();
+
+    let mut server = mockito::Server::new_async().await;
+    let _mock = server
+        .mock("GET", "/stable/0.1.0")
+        .with_status(200)
+        .with_header("content-type", "application/json")
+        .with_body(&body)
+        .create_async()
+        .await;
+
+    let dir = tempfile::tempdir().unwrap();
+    let out = run_cli(
+        &["check", "--json", "--force"],
+        dir.path(),
+        Some(&server.url()),
+    )
+    .await;
+
+    let v: serde_json::Value =
+        serde_json::from_str(out.trim_end()).expect("check --json must print valid JSON");
+    assert_eq!(v["channel"], "stable");
+    assert_eq!(v["current_version"], "0.1.0");
+    let arr = v["updates"].as_array().expect("updates must be an array");
+    assert_eq!(arr.len(), 1);
+    assert_eq!(arr[0]["new_version"], "0.2.0");
+    assert_eq!(arr[0]["channel"], "stable");
+    assert!(
+        out.ends_with('\n'),
+        "JSON output must be newline-terminated"
+    );
+}

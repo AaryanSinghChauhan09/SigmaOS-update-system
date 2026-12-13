@@ -7,9 +7,10 @@
 | Item | Status |
 |---|---|
 | Binary name | `sigmaos-update` |
+| Crate name | `sigmaos-update-system` |
 | Version | `0.2.0` |
 | Build | `cargo build --release` → `target/release/sigmaos-update` |
-| Tests | 40 passing (unit, integration, property-based) |
+| Tests | 42 passing (31 unit, 7 integration, 4 property-based) |
 | Clippy | Clean (`-D warnings`) |
 
 ## Subcommands

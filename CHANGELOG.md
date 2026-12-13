@@ -17,14 +17,18 @@
 - Property-based tests in `tests/prop_tests.rs` (sort order, state JSON round-trip, config TOML round-trip, pocket stability) — 256 cases each
 - `.github/workflows/ci.yml`: fmt, clippy, build, test, audit jobs with Cargo registry caching
 - `SIGMAOS_UPDATE_SERVER` env-var override for integration tests (no real network needed)
+- `SIGMAOS_CONFIG_DIR` env-var override for the config/state directory (hermetic CLI runs)
+- CLI-level `--json` integration tests that execute the built `sigmaos-update` binary against a temp config dir and a mockito server
 - `proptest = "1"` dev-dependency
 
 ### Changed
 - `save_state` now uses `write_atomic` with mode `0o600`
 - `save_config` now uses `write_atomic` with mode `0o644`
 - `load_state` returns `UpdateState::default()` on missing or corrupt state file (logs `warn!`); corrupt file is not overwritten
-- `Cargo.toml`: package name changed to `sigmaos-update` (kebab-case); version bumped to `0.2.0`; `[[bin]]` section added; `env_logger` removed
+- `Cargo.toml`: package name is `sigmaos-update-system`; version bumped to `0.2.0`; `[[bin]]` section added (`sigmaos-update`); `env_logger` removed; unused `anyhow`/`notify` dependencies pruned
+- `Cargo.lock` is committed (binary crate; CI cache and audit jobs key on it)
 - All `log::` macro calls replaced with `tracing::` macros throughout
+- `COMPONENT.toml`: component name aligned with crate name; cross-references exposed in both `[dependencies]` and `[cross_references]`
 
 ### Fixed
 - Binary name: `cargo build --release` now produces `target/release/sigmaos-update`

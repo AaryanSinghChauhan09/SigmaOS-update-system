@@ -39,11 +39,11 @@ atomic state persistence, structured logging, mirror probing).
 - `#![forbid(unsafe_code)]` — no exceptions.
 - Use `tracing::` macros, never `log::` or `env_logger`. Log filter via `SIGMAOS_LOG`.
 - Atomic writes for all state/config files (`write_atomic`).
-- Env-var overrides for all external binaries (`SIGMAOS_MIRROR_BIN`, `SIGMA_PKG_BIN`, `SIGMAOS_UPDATE_SERVER`).
+- Env-var overrides for all external binaries (`SIGMAOS_MIRROR_BIN`, `SIGMA_PKG_BIN`, `SIGMAOS_UPDATE_SERVER`) and for the config/state directory (`SIGMAOS_CONFIG_DIR`).
 - Do not log `package_url`, signing key material, or any value from env vars that could contain credentials.
 - Match existing code style; no unrequested refactors.
 
-**Current status:** 40 tests passing; `cargo build --release` produces `sigmaos-update`.
+**Current status:** 42 tests passing (31 unit, 7 integration, 4 property-based); `cargo build --release` produces `sigmaos-update`.
 
 **Known Gaps:**
 - GPG/ed25519 cryptographic package verification (currently only checks non-empty signature string).

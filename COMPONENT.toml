@@ -3,7 +3,7 @@
 # ---
 
 [component]
-name = "sigmaos-update"
+name = "sigmaos-update-system"
 kind = "system_service"
 version = "0.2.0"
 format = "source"
@@ -24,6 +24,10 @@ depends_on = ["sigmaos-config-system", "sigmaos-build-system"]
 consumes = ["SigmaOS-mirror"]
 consumed_by = ["SigmaOS-first-boot", "SigmaOS-build-system"]
 
+[cross_references]
+consumes = ["SigmaOS-mirror"]
+consumed_by = ["SigmaOS-first-boot", "SigmaOS-build-system"]
+
 [capabilities]
 commands = ["check", "update", "rollback", "status", "config"]
 principles = ["atomic-writes", "structured-logging", "env-var-overrides", "no-unsafe"]
@@ -31,7 +35,7 @@ contract_version = "1.0.0"
 
 [maturity]
 status = "implemented"
-test_evidence = "40 tests: 31 unit (atomic, mirror, updater, channels), 5 integration (mock server, atomic state, corrupt recovery, JSON), 4 property-based (sort order, JSON round-trip, TOML round-trip, pocket stability)"
+test_evidence = "42 tests: 31 unit (atomic, mirror, updater, channels), 7 integration (mock server, atomic state, corrupt recovery, JSON helpers, CLI check/status --json), 4 property-based (sort order, JSON round-trip, TOML round-trip, pocket stability)"
 next_milestone = "GPG package verification, delta updates"
 
 # ---

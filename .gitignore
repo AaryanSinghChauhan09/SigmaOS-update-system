@@ -1,5 +1,6 @@
 /target
-Cargo.lock
+# Cargo.lock is committed: this is a binary crate and CI caches/audit are
+# keyed on Cargo.lock.
 *.swp
 *.swo
 *~

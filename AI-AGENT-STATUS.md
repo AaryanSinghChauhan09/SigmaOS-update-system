@@ -12,7 +12,7 @@ and rollback. It is **not** an init system or first-boot tool.
 - Use `tracing::` macros only. Never use `log::`, `env_logger`, or `println!` for diagnostics.
 - Log filter is controlled by `SIGMAOS_LOG` env var.
 - All state/config writes must go through `atomic::write_atomic`.
-- External binary paths must be overridable via env vars (`SIGMAOS_MIRROR_BIN`, `SIGMA_PKG_BIN`).
+- External binary paths must be overridable via env vars (`SIGMAOS_MIRROR_BIN`, `SIGMA_PKG_BIN`, `SIGMAOS_UPDATE_SERVER`); the config/state directory is overridable via `SIGMAOS_CONFIG_DIR`.
 - Never log `package_url`, signing key material, or any value from env vars that could contain credentials.
 - Match existing code style. No unrequested refactors.
 - All changes must pass `cargo fmt --check`, `cargo clippy -- -D warnings`, and `cargo test` before commit.

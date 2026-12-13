@@ -17,15 +17,23 @@ pub struct UpdateManager {
 
 impl UpdateManager {
     pub fn new() -> Result<Self, UpdateError> {
-        let config_dir = directories::ProjectDirs::from("org", "sigmaos", "sigmaos")
-            .map(|p| p.config_dir().to_path_buf())
+        // SIGMAOS_CONFIG_DIR overrides where update.toml/update-state.json live
+        // (mirrors the env-var override principle used for external binaries).
+        let config_dir = std::env::var_os("SIGMAOS_CONFIG_DIR")
+            .map(PathBuf::from)
             .unwrap_or_else(|| {
-                std::env::var_os("XDG_CONFIG_HOME")
-                    .map(PathBuf::from)
-                    .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-                    .unwrap_or_else(|| PathBuf::from("/tmp/.config"))
-            })
-            .join("sigmaos");
+                directories::ProjectDirs::from("org", "sigmaos", "sigmaos")
+                    .map(|p| p.config_dir().to_path_buf())
+                    .unwrap_or_else(|| {
+                        std::env::var_os("XDG_CONFIG_HOME")
+                            .map(PathBuf::from)
+                            .or_else(|| {
+                                std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config"))
+                            })
+                            .unwrap_or_else(|| PathBuf::from("/tmp/.config"))
+                    })
+                    .join("sigmaos")
+            });
 
         fs::create_dir_all(&config_dir)?;
 
