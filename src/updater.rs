@@ -66,7 +66,7 @@ impl UpdateManager {
         channel: &str,
         force: bool,
     ) -> Result<Vec<Update>, UpdateError> {
-        tracing::info!(channel, force, "check_updates started");
+        tracing::info!(channel, force, "checking");
         let config = self.load_config()?;
 
         // Check if we should check for updates
@@ -90,7 +90,7 @@ impl UpdateManager {
     }
 
     pub async fn update_system(&self, channel: &str, force: bool) -> Result<(), UpdateError> {
-        tracing::info!(channel, force, "update_system started");
+        tracing::info!(channel, "updating");
 
         // Probe mirrors before fetching updates
         match mirror::probe_mirrors() {
@@ -113,9 +113,11 @@ impl UpdateManager {
 
         // Apply updates
         for update in sorted_updates {
-            tracing::info!(version = %update.new_version, "Updating to version");
+            tracing::info!(version = %update.new_version, "applied");
             self.apply_update(&update).await?;
         }
+
+        tracing::info!("update complete");
 
         // Notify user
         self.notifier.notify_update("System updated successfully")?;
@@ -124,7 +126,7 @@ impl UpdateManager {
     }
 
     pub fn rollback(&self, version: &str) -> Result<(), UpdateError> {
-        tracing::info!(version, "rollback started");
+        tracing::info!(version, "rollback");
         let versions = self.list_versions()?;
 
         if !versions.contains(&version.to_string()) {
@@ -136,6 +138,7 @@ impl UpdateManager {
 
         // Rollback to target version
         self.apply_rollback(version)?;
+        tracing::info!(version, "rollback complete");
 
         // Notify user
         self.notifier
