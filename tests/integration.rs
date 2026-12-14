@@ -1,6 +1,16 @@
 use sigmaos_update_system::updater::{Update, UpdateManager, UpdateState, UpdateStatus};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
+use std::sync::{Mutex, OnceLock};
+
+/// `SIGMAOS_UPDATE_SERVER` is process-global; the in-process pipeline test
+/// mutates it, so its set/remove windows are serialized behind this lock.
+/// The CLI tests never touch the parent environment — they clear and
+/// rebuild the child's environment explicitly — so they need no lock.
+fn env_lock() -> &'static Mutex<()> {
+    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| Mutex::new(()))
+}
 
 fn make_update(current: &str, next: &str) -> Update {
     Update {
@@ -45,9 +55,15 @@ async fn check_pipeline_returns_updates_from_mock_server() {
     })
     .unwrap();
 
-    std::env::set_var("SIGMAOS_UPDATE_SERVER", server.url());
+    {
+        let _guard = env_lock().lock().unwrap();
+        std::env::set_var("SIGMAOS_UPDATE_SERVER", server.url());
+    }
     let result = mgr.check_updates("stable", true).await.unwrap();
-    std::env::remove_var("SIGMAOS_UPDATE_SERVER");
+    {
+        let _guard = env_lock().lock().unwrap();
+        std::env::remove_var("SIGMAOS_UPDATE_SERVER");
+    }
 
     assert_eq!(result.len(), 1);
     assert_eq!(result[0].new_version, "0.2.0");

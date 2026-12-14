@@ -591,11 +591,11 @@ mod tests {
     #[test]
     fn test_verify_package_rejects_empty_signature_aaa() {
         // Arrange
-        let tmp = std::env::temp_dir().join("sigmaos_test_pkg_empty_sig.tar.zst");
+        let dir = tempfile::tempdir().unwrap();
+        let tmp = dir.path().join("sigmaos_test_pkg_empty_sig.tar.zst");
         fs::write(&tmp, b"payload").unwrap();
         // Act
         let res = UpdateManager::validate_package_artifact(&tmp, "   ");
-        let _ = fs::remove_file(&tmp);
         // Assert
         assert!(matches!(res, Err(UpdateError::VerificationFailed(_))));
     }
@@ -603,11 +603,11 @@ mod tests {
     #[test]
     fn test_verify_package_rejects_empty_file_aaa() {
         // Arrange
-        let tmp = std::env::temp_dir().join("sigmaos_test_pkg_empty_file.tar.zst");
+        let dir = tempfile::tempdir().unwrap();
+        let tmp = dir.path().join("sigmaos_test_pkg_empty_file.tar.zst");
         fs::write(&tmp, b"").unwrap();
         // Act
         let res = UpdateManager::validate_package_artifact(&tmp, "valid-sig");
-        let _ = fs::remove_file(&tmp);
         // Assert
         assert!(matches!(res, Err(UpdateError::VerificationFailed(_))));
     }
@@ -615,11 +615,11 @@ mod tests {
     #[test]
     fn test_verify_package_accepts_valid_file_and_sig_aaa() {
         // Arrange
-        let tmp = std::env::temp_dir().join("sigmaos_test_pkg_valid.tar.zst");
+        let dir = tempfile::tempdir().unwrap();
+        let tmp = dir.path().join("sigmaos_test_pkg_valid.tar.zst");
         fs::write(&tmp, b"valid-archive-bytes").unwrap();
         // Act
         let res = UpdateManager::validate_package_artifact(&tmp, "ed25519:deadbeef");
-        let _ = fs::remove_file(&tmp);
         // Assert
         assert!(res.is_ok());
     }
@@ -627,10 +627,12 @@ mod tests {
     #[test]
     fn test_rollback_to_previous_restores_prior_version_aaa() {
         // Arrange
-        let base = std::env::temp_dir().join(format!("sigmaos_upd_rb_{}", std::process::id()));
-        let cfg = base.join("update.toml");
-        let st = base.join("update-state.json");
-        let mgr = UpdateManager::with_paths(cfg, st.clone()).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let mgr = UpdateManager::with_paths(
+            dir.path().join("update.toml"),
+            dir.path().join("update-state.json"),
+        )
+        .unwrap();
         let initial = UpdateState {
             last_check: None,
             versions: vec!["0.1.0".into(), "0.2.0".into()],
@@ -645,15 +647,17 @@ mod tests {
         // Assert
         let status = mgr.get_status().unwrap();
         assert_eq!(status.current_version, "0.1.0");
-        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]
     fn test_rollback_to_previous_requires_two_versions_aaa() {
         // Arrange
-        let base = std::env::temp_dir().join(format!("sigmaos_upd_noprev_{}", std::process::id()));
-        let mgr =
-            UpdateManager::with_paths(base.join("update.toml"), base.join("state.json")).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let mgr = UpdateManager::with_paths(
+            dir.path().join("update.toml"),
+            dir.path().join("state.json"),
+        )
+        .unwrap();
         mgr.save_state(&UpdateState {
             last_check: None,
             versions: vec!["0.1.0".into()],
@@ -667,15 +671,17 @@ mod tests {
 
         // Assert
         assert!(matches!(res, Err(UpdateError::NoPreviousVersion)));
-        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]
     fn test_rollback_unknown_version_rejected_aaa() {
         // Arrange
-        let base = std::env::temp_dir().join(format!("sigmaos_upd_unk_{}", std::process::id()));
-        let mgr =
-            UpdateManager::with_paths(base.join("update.toml"), base.join("state.json")).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let mgr = UpdateManager::with_paths(
+            dir.path().join("update.toml"),
+            dir.path().join("state.json"),
+        )
+        .unwrap();
         mgr.save_state(&UpdateState::default()).unwrap();
 
         // Act
@@ -683,15 +689,17 @@ mod tests {
 
         // Assert
         assert!(matches!(res, Err(UpdateError::InvalidVersion(_))));
-        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]
     fn test_update_config_persists_channel_and_interval_aaa() {
         // Arrange
-        let base = std::env::temp_dir().join(format!("sigmaos_upd_cfg_{}", std::process::id()));
-        let mgr =
-            UpdateManager::with_paths(base.join("update.toml"), base.join("state.json")).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let mgr = UpdateManager::with_paths(
+            dir.path().join("update.toml"),
+            dir.path().join("state.json"),
+        )
+        .unwrap();
 
         // Act
         mgr.update_config(Some("nightly".into()), Some(true), Some(3600))
@@ -701,7 +709,6 @@ mod tests {
         // Assert
         assert_eq!(status.channel, "nightly");
         assert!(status.auto_update);
-        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]
@@ -732,9 +739,12 @@ mod tests {
     #[test]
     fn test_list_versions_returns_all_versions_aaa() {
         // Arrange
-        let base = std::env::temp_dir().join(format!("sigmaos_upd_vers_{}", std::process::id()));
-        let mgr =
-            UpdateManager::with_paths(base.join("update.toml"), base.join("state.json")).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let mgr = UpdateManager::with_paths(
+            dir.path().join("update.toml"),
+            dir.path().join("state.json"),
+        )
+        .unwrap();
         mgr.save_state(&UpdateState {
             last_check: None,
             versions: vec!["0.1.0".into(), "0.3.0".into(), "0.2.0".into()],
@@ -751,7 +761,6 @@ mod tests {
         assert!(versions.contains(&"0.1.0".to_string()));
         assert!(versions.contains(&"0.2.0".to_string()));
         assert!(versions.contains(&"0.3.0".to_string()));
-        let _ = fs::remove_dir_all(&base);
     }
 
     // ── Task 2.3: corrupt-state recovery ──────────────────────────────────
