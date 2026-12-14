@@ -22,11 +22,11 @@ depends_on = ["sigmaos-config-system", "sigmaos-build-system"]
 
 [dependencies]
 consumes = ["SigmaOS-mirror"]
-consumed_by = ["SigmaOS-first-boot", "SigmaOS-build-system"]
+consumed_by = ["SigmaOS-first-boot", "SigmaOS-build-system", "SigmaOS-ISO"]
 
 [cross_references]
 consumes = ["SigmaOS-mirror"]
-consumed_by = ["SigmaOS-first-boot", "SigmaOS-build-system"]
+consumed_by = ["SigmaOS-first-boot", "SigmaOS-build-system", "SigmaOS-ISO"]
 
 [capabilities]
 commands = ["check", "update", "rollback", "status", "config"]
