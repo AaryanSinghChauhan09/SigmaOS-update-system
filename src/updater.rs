@@ -83,7 +83,7 @@ impl UpdateManager {
         // Persist as pending and save last check time
         let mut state = self.load_state()?;
         state.pending = updates.clone();
-        state.last_check = Some(chrono::Utc::now().timestamp());
+        state.last_check = Some(now_unix());
         self.save_state(&state)?;
 
         Ok(updates)
@@ -241,7 +241,7 @@ impl UpdateManager {
         let state = self.load_state()?;
 
         if let Some(last_check) = state.last_check {
-            let elapsed = chrono::Utc::now().timestamp() - last_check;
+            let elapsed = now_unix() - last_check;
             Ok(elapsed >= config.check_interval as i64)
         } else {
             Ok(true)
@@ -440,10 +440,7 @@ impl UpdateManager {
             auto_update: bool,
             pending_updates: usize,
         }
-        let last_check = status.last_check.and_then(|ts| {
-            chrono::DateTime::from_timestamp(ts, 0)
-                .map(|dt: chrono::DateTime<chrono::Utc>| dt.to_rfc3339())
-        });
+        let last_check = status.last_check.and_then(|ts| rfc3339_from_unix(ts));
         let mut out = serde_json::to_string(&StatusOutput {
             current_version: &status.current_version,
             channel: &status.channel,
@@ -540,8 +537,47 @@ pub struct UpdateStatus {
     pub pending_updates: Vec<Update>,
 }
 
+fn now_unix() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+/// Howard Hinnant's civil-from-days: days since 1970-01-01 -> (y, m, d).
+fn civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = (if mp < 10 { mp + 3 } else { mp - 9 }) as u32;
+    (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
+/// Unix seconds -> RFC 3339 UTC ("YYYY-MM-DDTHH:MM:SS+00:00"), matching
+/// chrono's `DateTime<Utc>::to_rfc3339()` for in-range timestamps.
+fn rfc3339_from_unix(ts: i64) -> Option<String> {
+    let days = ts.div_euclid(86_400);
+    let secs = ts.rem_euclid(86_400);
+    let (y, m, d) = civil_from_days(days);
+    if !(0..=9999).contains(&y) {
+        return None;
+    }
+    Some(format!(
+        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}+00:00",
+        secs / 3600,
+        secs % 3600 / 60,
+        secs % 60
+    ))
+}
+
 #[cfg(test)]
 mod tests {
+
     use super::*;
 
     #[test]
