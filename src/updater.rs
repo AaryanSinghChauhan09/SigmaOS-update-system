@@ -440,7 +440,7 @@ impl UpdateManager {
             auto_update: bool,
             pending_updates: usize,
         }
-        let last_check = status.last_check.and_then(|ts| rfc3339_from_unix(ts));
+        let last_check = status.last_check.and_then(rfc3339_from_unix);
         let mut out = serde_json::to_string(&StatusOutput {
             current_version: &status.current_version,
             channel: &status.channel,
