@@ -1,6 +1,6 @@
 ---
 name: sigmaos-update-system-maintenance
-description: Maintain SigmaOS-update-system (sigmaos): SigmaOS rolling release update system — channel/pocket-based update manager
+description: "Maintain SigmaOS-update-system (sigmaos): SigmaOS rolling release update system — channel/pocket-based update manager"
 ---
 
 # SigmaOS-update-system Maintenance & Parity Skill
