@@ -96,7 +96,7 @@ GPL-3.0-or-later
 
 ## See Also
 
-- [SigmaOS-mirror](../SigmaOS-mirror/README.md) — mirror selection and health probing
-- [SigmaOS-arch-system-optimizer](../SigmaOS-arch-system-optimizer/README.md) — system optimisation layer
-- [SigmaOS-first-boot](../SigmaOS-first-boot/README.md) — first-boot setup (consumes this component)
-- [SigmaOS-build-system](../SigmaOS-build-system/README.md) — build system (consumes this component)
+- [SigmaOS-mirror](https://github.com/AaryanSinghChauhan09/SigmaOS-mirror) — mirror selection and health probing
+- [SigmaOS-arch-system-optimizer](https://github.com/AaryanSinghChauhan09/SigmaOS-arch-system-optimizer) — system optimisation layer
+- [SigmaOS-first-boot](https://github.com/AaryanSinghChauhan09/SigmaOS-first-boot) — first-boot setup (consumes this component)
+- [SigmaOS-build-system](https://github.com/AaryanSinghChauhan09/SigmaOS-build-system) — build system (consumes this component)
