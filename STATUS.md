@@ -28,3 +28,11 @@
 - No btrfs snapshot integration for rollback
 - Update server (`updates.sigmaos.org`) does not exist yet
 - `sigmaos-mirror apply` integration not implemented
+
+## Debian-Edition Readiness
+
+- [ ] Debian track updates via `apt`/`unattended-upgrades` (already in the
+      live image); map snapshot/rollback story to dpkg journal + LVM/btrfs
+      snapshots rather than pacman hooks.
+- [ ] Respect `apt-listchanges`/`needrestart` conventions shipped in the
+      `sigmaos-base` metapackage.
