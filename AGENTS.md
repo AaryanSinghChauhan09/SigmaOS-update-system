@@ -1,4 +1,4 @@
-# AGENTS.md — Component
+# AGENTS.md — SigmaOS-update-system
 
 SigmaOS component: **SigmaOS-update-system**.
 
