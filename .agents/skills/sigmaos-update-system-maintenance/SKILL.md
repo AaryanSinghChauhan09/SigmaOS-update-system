@@ -19,18 +19,18 @@ Use this skill whenever modifying `SigmaOS-update-system` code, tests, manifests
 | **Category** | Utilities |
 | **Language** | unknown |
 | **License** | GPL-3.0-or-later |
-| **Tier** | Not recorded |
+| **Tier** | Not declared in COMPONENT.toml |
 | **Provides** | "update_manager", "release_channel", "json_status", "atomic_state" |
 | **Depends on** | "sigmaos-config-system", "sigmaos-build-system" |
 
 ## 2. Current Status
 
-- **Working State:** Not recorded
-- **Maturity:** Not recorded
-- **Test Evidence:** Not recorded
-- **Next Milestone:** Not recorded
-- **CI Workflows:** Not recorded
-- **Git State:** Not recorded
+- **Working State:** Implemented — see STATUS.md
+- **Maturity:** See STATUS.md
+- **Test Evidence:** 39 cargo #[test] cases; see STATUS.md for verification evidence
+- **Next Milestone:** See STATUS.md §1 and wiki REMAINING_WORK.md backlog
+- **CI Workflows:** see .github/workflows/
+- **Git State:** `main` @ 00aadf0; uncommitted changes present
 
 ## 3. Rules & Guidelines
 

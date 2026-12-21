@@ -8,7 +8,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-update-system
 - **Description:** SigmaOS rolling release update system — channel/pocket-based update manager
-- **Implementation:** Rust crate — 9 source file(s), ~1626 LOC
+- **Implementation:** Rust — 11 source file(s), ~1947 LOC + 2 shell script(s), ~88 LOC
 - **Language:** rust · **Maturity:** implemented
 - **Tests:** `tests/` present · **CI workflows:** 2
 - **Last commit:** docs: fix broken See-Also links to nonexistent repos (2026-12-21)
