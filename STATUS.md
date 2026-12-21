@@ -36,3 +36,16 @@
       snapshots rather than pacman hooks.
 - [ ] Respect `apt-listchanges`/`needrestart` conventions shipped in the
       `sigmaos-base` metapackage.
+
+<!-- sigmaos-whats-next:begin -->
+
+## What's next
+
+- **Declared maturity:** `implemented`
+- **Next milestone:** GPG package verification, delta updates
+- **Test evidence:** 42 tests: 31 unit (atomic, mirror, updater, channels), 7 integration (mock server, atomic state, corrupt recovery, JSON helpers, CLI check/status --json), 4 property-based (sort order, JSON round-trip, TOML round-trip, pocket stability)
+- Declared next milestone: GPG package verification, delta updates
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
+<!-- sigmaos-whats-next:end -->
