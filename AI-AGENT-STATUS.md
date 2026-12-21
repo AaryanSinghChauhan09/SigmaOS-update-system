@@ -11,8 +11,8 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust — 11 source file(s), ~1947 LOC + 2 shell script(s), ~88 LOC
 - **Language:** rust · **Maturity:** implemented
 - **Tests:** `tests/` present · **CI workflows:** 2
-- **Last commit:** docs: fix broken See-Also links to nonexistent repos (2026-12-21)
-- **Working tree:** clean
+- **Last commit:** docs: refresh STATUS.md what's-next + skill maturity + generated snapshots (2026-12-21)
+- **Working tree:** 1 uncommitted change(s)
 
 ## Connection status
 
@@ -22,6 +22,15 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Interconnect:** `tools-sigmaos.sh` present
 - **Provides:** update_manager, release_channel, json_status, atomic_state
 - **Depends on:** sigmaos-config-system, sigmaos-build-system
+
+## What's next
+
+- **Declared maturity:** `implemented`
+- **Next milestone:** GPG package verification, delta updates
+- **Test evidence:** 42 tests: 31 unit (atomic, mirror, updater, channels), 7 integration (mock server, atomic state, corrupt recovery, JSON helpers, CLI check/status --json), 4 property-based (sort order, JSON round-trip, TOML round-trip, pocket stability)
+- Declared next milestone: GPG package verification, delta updates
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
 
 ## AI agent rules for future development
 
