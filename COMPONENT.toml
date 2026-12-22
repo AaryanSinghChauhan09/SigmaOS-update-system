@@ -18,8 +18,7 @@ docs = "github-wiki"
 
 [contract]
 provides = ["update_manager", "release_channel", "json_status", "atomic_state"]
-depends_on = ["sigmaos-config-system", "sigmaos-build-system"]
-
+depends_on = ["SigmaOS-config-system", "SigmaOS-build-system"]
 [dependencies]
 consumes = ["SigmaOS-mirror"]
 consumed_by = ["SigmaOS-first-boot", "SigmaOS-build-system", "SigmaOS-ISO"]
