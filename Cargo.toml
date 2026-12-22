@@ -2,7 +2,7 @@
 name = "sigmaos-update"
 version = "0.2.0"
 edition = "2021"
-description = "SigmaOS rolling release update system"
+description = "SigmaOS rolling release update system — channel/pocket-based update manager"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/AaryanSinghChauhan09/SigmaOS-update-system"
 
