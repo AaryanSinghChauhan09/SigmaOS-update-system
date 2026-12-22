@@ -20,7 +20,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Unpushed commits:** 0
 - **Registry:** declared in COMPONENTS.toml
 - **Interconnect:** `tools-sigmaos.sh` present
-- **Provides:** `update_manager`, `release_channel`, `json_status`, `atomic_state`
+- **Provides:** update_manager, release_channel, json_status, atomic_state
 - **Depends on:** sigmaos-config-system, sigmaos-build-system
 
 ## What's next
