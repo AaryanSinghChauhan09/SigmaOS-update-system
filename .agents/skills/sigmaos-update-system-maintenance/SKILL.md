@@ -21,7 +21,7 @@ Use this skill whenever modifying `SigmaOS-update-system` code, tests, manifests
 | **License** | GPL-3.0-or-later |
 | **Tier** | Not declared in COMPONENT.toml |
 | **Provides** | "update_manager", "release_channel", "json_status", "atomic_state" |
-| **Depends on** | "sigmaos-config-system", "sigmaos-build-system" |
+| **Depends on** | "SigmaOS-config-system", "SigmaOS-build-system" |
 
 ## 2. Current Status
 
