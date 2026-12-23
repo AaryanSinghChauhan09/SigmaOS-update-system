@@ -8,6 +8,7 @@ kind = "system_service"
 version = "0.2.0"
 format = "source"
 id = "sigmaos-update-system"
+language = "rust"
 license = "GPL-3.0-or-later"
 description = "SigmaOS rolling release update system — channel/pocket-based update manager"
 
