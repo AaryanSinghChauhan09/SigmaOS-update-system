@@ -106,3 +106,7 @@ GPL-3.0-or-later
 - [SigmaOS-system-optimizer](https://github.com/AaryanSinghChauhan09/SigmaOS-system-optimizer) — system optimisation layer
 - [SigmaOS-first-boot](https://github.com/AaryanSinghChauhan09/SigmaOS-first-boot) — first-boot setup (consumes this component) — Post-install first-boot wizard for SigmaOS
 - [SigmaOS-build-system](https://github.com/AaryanSinghChauhan09/SigmaOS-build-system) — build system (consumes this component) — SigmaOS package build system — build orchestration and packaging pipeline
+
+## Depends on
+
+- [SigmaOS-config-system](https://github.com/AaryanSinghChauhan09/SigmaOS-config-system) — SigmaOS declarative configuration system
