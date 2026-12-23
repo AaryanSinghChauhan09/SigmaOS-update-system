@@ -41,7 +41,7 @@
 
 ## What's next
 
-- **Declared maturity:** `implemented`
+- **Declared maturity:** `Implemented`
 - **Next milestone:** GPG package verification, delta updates
 - **Test evidence:** 42 tests: 31 unit (atomic, mirror, updater, channels), 7 integration (mock server, atomic state, corrupt recovery, JSON helpers, CLI check/status --json), 4 property-based (sort order, JSON round-trip, TOML round-trip, pocket stability)
 - Declared next milestone: GPG package verification, delta updates

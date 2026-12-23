@@ -33,7 +33,7 @@ principles = ["atomic-writes", "structured-logging", "env-var-overrides", "no-un
 contract_version = "1.0.0"
 
 [maturity]
-status = "implemented"
+status = "Implemented"
 test_evidence = "42 tests: 31 unit (atomic, mirror, updater, channels), 7 integration (mock server, atomic state, corrupt recovery, JSON helpers, CLI check/status --json), 4 property-based (sort order, JSON round-trip, TOML round-trip, pocket stability)"
 next_milestone = "GPG package verification, delta updates"
 
