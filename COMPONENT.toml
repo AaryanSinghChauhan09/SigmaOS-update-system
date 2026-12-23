@@ -3,7 +3,7 @@
 # ---
 
 [component]
-name = "sigmaos-update-system"
+name = "SigmaOS-update-system"
 kind = "system_service"
 version = "0.2.0"
 format = "source"
