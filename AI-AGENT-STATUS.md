@@ -7,12 +7,12 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-update-system
-- **Description:** SigmaOS rolling release update system — channel/pocket-based update manager
+- **Description:** Rolling release update system — channel/pocket-based update manager
 - **Implementation:** Rust — 11 source file(s), ~1947 LOC + 2 shell script(s), ~88 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 2
-- **Last commit:** ci: add least-privilege permissions (contents: read) (2026-12-22)
-- **Working tree:** 1 uncommitted change(s)
+- **Last commit:** chore(manifest): backfill language field (2026-12-23)
+- **Working tree:** 4 uncommitted change(s)
 
 ## Connection status
 
