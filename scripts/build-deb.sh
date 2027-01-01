@@ -89,7 +89,7 @@ Section: utils
 Priority: optional
 Depends: libc6
 Description: SigmaOS rolling release update system — channel/pocket-based update manager
- SigmaOS rolling release update system — channel/pocket-based update manager
+ SigmaOS component: SigmaOS rolling release update system — channel/pocket-based update manager
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"
