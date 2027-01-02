@@ -5,6 +5,7 @@
 - [Changelog](Changelog.md) — Changelog
 - [Channels](Channels.md) — Channels
 - [Development](Development.md) — Development
+- [Development-Plan](Development-Plan.md) — SigmaOS-update-system — Development Plan
 - [Rollback](Rollback.md) — Rollback
 - [Systemd-Integration](Systemd-Integration.md) — Systemd Integration
 - [update-system_Wiki](update-system_Wiki.md) — SigmaOS-update-system Component Wiki
