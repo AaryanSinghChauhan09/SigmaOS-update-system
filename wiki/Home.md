@@ -110,7 +110,7 @@ SIGMAOS_MIRROR_BIN=tests/mock_mirror.sh cargo test
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Single `main` branch; feature branches
+See [CONTRIBUTING.md](../CONTRIBUTING.md). Single `main` branch; feature branches
 only for work needing tests, merged after CI is green.
 
 ## License
